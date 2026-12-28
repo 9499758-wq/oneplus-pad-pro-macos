@@ -8,6 +8,7 @@
   安装器与升级/回滚路线。本仓不分发安装包，下载只认上游 Release 并核哈希。
 - **yzddmr6 / ErhaiStatus** — https://github.com/yzddmr6/ErhaiStatus （BSD 许可，保留原作者版权声明）
   本仓 `patches/erhai/` 是 OPD2404 适配 profile、类名补丁脚本、桥守护与源码 diff；使用时保留 BSD 声明，官方更新会覆盖补丁二进制需重编。
+- **xin1104 屏幕键盘骨架** — `patches/touchkeyboard/TouchKeyboard-fallback.m` 面板骨架源自上游 `PadTouchKeyboard`（文件头 BSD-2-Clause-Patent 保留，`TouchKeys.h` 不分发、回原仓取）；降级上字、拼音/整句引擎、删除多通道、双击弹出、密码框锁存、皮肤与 bug 修复为我们独立所做，按 MIT。
 - **iDvel / rime-ice 词库** — https://github.com/iDvel/rime-ice
   `patches/padkeys-im/build-on-mac.sh` 构建时自行下载词库生成拼音表，本仓不分发词库文件；再分发前请核其许可证。
 - **Apple macOS** 为 Apple Inc. 商标与系统，本仓不分发任何 Apple 系统文件。

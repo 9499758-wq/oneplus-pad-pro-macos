@@ -13,5 +13,6 @@
 - [erhai-complete.md](erhai-complete.md) — ErhaiStatus缺项补齐-20261228-1546.md
 - [keyboard-imk.md](keyboard-imk.md) — 键盘输入法形态修-20261228-1606.md
 - [wetype-install.md](wetype-install.md) — 微信输入法装平板-20261228-1610.md
+- [keyboard-touchkeyboard.md](keyboard-touchkeyboard.md) — 屏幕键盘修通全记录（降级上字/拼音整句/删除/双击/密码框/皮肤/9 项 bug，2026-12-28）
 - [menubar-duplicate-fix.md](menubar-duplicate-fix.md) — 顶部两个v0660查修-20261228-1513.md
 - [upstream-check.md](upstream-check.md) — 上游更新核查-20261228-1507.md

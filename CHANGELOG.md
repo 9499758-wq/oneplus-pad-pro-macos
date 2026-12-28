@@ -13,6 +13,7 @@
 - ErhaiStatus OPD2404 全套适配：profile、电池类名补丁、桥守护、源码补丁；删 Status Trio。
 - 菜单栏双 PadCompanion 清到一个。
 - 屏幕键盘：上游签名坏根因查实；PadKeys CGEvent 失败撤掉；IMK 胖熊猫键盘已装差亲手添加未验通；微信输入法 Mac 版无自带屏幕键盘，已装差添加。
+- 屏幕键盘修通（我们独立做出来的）：虚拟 HID 被 AMFI 杀后降级 insertText 直进、自带雾凇拼音组词+整句连打（woyaoquchifan→我要去吃饭）、删除多通道、双击弹出、密码框锁存让位系统键盘、1021×384 悬浮 macOS 原生皮肤、9 项 bug 一起修自测验通；源码+预览+报告进 patches/touchkeyboard。微信组词差授权+切换两步如实标。
 - 三指：查实为键盘触控板手势，开关+热角补齐，屏上三指未做如实标。
 - 全功能核查表、深度核查顺手修（Safari 代理、powernap/standby、node PATH 等）。
 - 上游状态：xin1104 仍 v0.6.60 无新版；breezeczz 源头有新提交无成品包、许可证非商用不可再分发。

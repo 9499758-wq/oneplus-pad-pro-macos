@@ -9,6 +9,11 @@
 - `bridge-daemon.py`：root 桥守护，每 1 秒解析字符串 sysctl，往 IOResources 发布四域频率与三温度数字属性，profile 映射后显示。装为 LaunchDaemon（需管理员一次）。回滚：bootout 并删 plist。验通：面板频率/温度活变且与 ioreg 对上。
 - `opd2404.patch.diff`：改 ErhaiStatus 源码重编的 diff（GPU 频率、CPU 温度行、输入电压/电流、手电筒四档、重启到 Android/Fastboot/启动菜单）。官方更新覆盖后需重编。电池循环次数驱动无数据，不编数。
 
+## touchkeyboard/ — 屏幕键盘（我们独立做出来的，2026-12-28 修通）
+
+- `TouchKeyboard-fallback.m`（1667 行完整源码）+ `render_skin_preview.py` + [README](touchkeyboard/README.md)：上游 palette 面板骨架（BSD 声明保留）+ 我们独立做的降级上字（虚拟 HID 被 AMFI 杀后 insertText 直进）、自带拼音组词（雾凇 545636 条）、整句连打、删除多通道、双击弹出、密码框锁存让位、1021×384 悬浮 macOS 原生皮肤、9 项 bug 修复。实测中文真上屏、整句首选、删除回退、双击弹回。
+- 未验如实：微信组词差授权+切换两步（授权后真按键优先立刻走微信，授权后别重编）；方向键移光标需授权；深色/长按/翻页钮机主亲手点验待补。回滚：停 LaunchAgent 删用户目录 App 恢复上游原版。
+
 ## padkeys-im/ — 胖熊猫键盘（IMK 输入法形态，未全通）
 
 - `main.swift` / `register.swift` / `Info.plist` / `build-on-mac.sh`：真 IMK 输入法，点键 insertText 直进框，不用辅助功能/虚拟 HID 权限；自带拼音候选（构建时下载 rime-ice 词库生成，本仓不分发词库）。

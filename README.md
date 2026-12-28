@@ -72,7 +72,7 @@
 | 独有项 | 别人卡在哪 | 我们怎么解决 | 补丁 |
 |---|---|---|---|
 | ErhaiStatus OPD2404 全套适配 | 原软件是 2 Pro 的，1 代不认机器、电源卡不可用、频率温度全空 | 专属 profile + 电池类名补丁 + root 桥守护发布数字属性 + 源码补丁补 GPU 频率/CPU 温度/输入电压/手电筒/切系统 | [patches/erhai](patches/erhai/) |
-| 胖熊猫键盘 IMK 输入法 | 上游软键盘签名坏、虚拟 HID ad-hoc 过不了 AMFI；CGEvent 注射死于辅助功能无条目 | 真 IMK 输入法 insertText 直进框、雾凇词库 545636 条、不用辅助功能权限（差亲手添加一次，未验通如实标） | [patches/padkeys-im](patches/padkeys-im/) |
+| 屏幕键盘（独立做出来） | 上游软键盘签名坏、虚拟 HID ad-hoc 过不了 AMFI 被秒杀；普通输入法卡首次添加门、CGEvent 死于辅助功能无条目，微信 Mac 版无自带屏幕键盘 | palette 面板降级 insertText 直进+自带雾凇拼音组词+整句连打+删除多通道+双击弹出+密码框锁存+macOS 原生皮肤+9 项 bug 修复，中文真上屏实测（微信组词差授权+切换两步如实标） | [patches/touchkeyboard](patches/touchkeyboard/) |
 | 温控守护 thermalfix | 发热 86–88℃、亮度约 58 秒一跳、锁 60Hz 丢高刷 | 封顶亮度/CPU/充电 + 冻结 corebrightnessd + 144Hz 锁恒定，降到 66–75℃ nominal 保高刷 | [patches/thermal](patches/thermal/) |
 | 通话守护 musecallguard | 点挂断无响应、听不见，死会话没人收尾 | 20 秒轮询 TCP 全 CLOSE_WAIT 约 60 秒自动优雅重启 | [patches/musecall](patches/musecall/) |
 | 音频 HAL 版本对齐 +6dB | 上游 issue #4 还在修，扬声器+麦克风一起挂 | 查实内核 version 1 vs HAL version 2 握手死循环，一条指令对齐 + 增益补丁，先修通 | [patches/audio](patches/audio/) |
@@ -88,6 +88,10 @@
 |---|---|
 | ![Xcode 终端](screenshots/xcode-terminal.svg) | ![储存](screenshots/storage.svg) |
 
+屏幕键盘皮肤预览（我们独立做出来的，按真实 1021×384 几何渲染浅/深两套，非真机截屏——截屏驱动不支持）：
+
+![屏幕键盘 macOS 原生风皮肤预览](screenshots/keyboard-macos-skin.svg)
+
 ## 功能矩阵（上游声称 vs 本机实测 vs 补齐后）
 
 | 功能 | 上游 | 本机实测 | 补齐后 |
@@ -99,7 +103,7 @@
 | 旋屏四向 | ⚠️ 偏 90° | ❌ 立着横屏横过来 | ✅ 轴向修正（竖屏推定未实测） |
 | 发热/亮度 | ⚠️ | ❌ 86–88℃、亮度跳 | ✅ 66–75℃ nominal（自动亮度/夜览牺牲） |
 | 状态面板 | 2 Pro 原生 | ❌ 不认机器 | ✅ 全套适配（循环次数无数据不编） |
-| 屏幕软键盘 | ⚠️ 签名坏 | ❌ 拉不起来 | ⚠️ IMK 版已装差亲手添加，未验通 |
+| 屏幕软键盘 | ⚠️ 签名坏 | ❌ 拉不起来、打不进中文 | ✅ 独立修通：拼音整句组词/删除/双击弹出/密码框让位（微信组词差授权+切换） |
 | 三指手势 | 键盘触控板五指 | ❌ 无键盘无触控板设备 | ⚠️ 开关+热角补齐，接键盘可用；屏上三指未做 |
 | 相机/硬编 | ✅ | ✅ 双摄认到、H.264/HEVC 会话成 | ✅（实拍未测） |
 | Xcode 编译 | — | ✅ Swift 真编译输出 | ✅ |
@@ -137,7 +141,7 @@
 | [TUTORIAL.md](TUTORIAL.md) | 完整可复现教程（含第 14 节今日修复） |
 | [JOURNEY.md](JOURNEY.md) | 心路历程阶段 0–7 + 20 条踩坑 + 止损红线 |
 | [patches/](patches/README.md) | 全部本地补丁/源码/脚本/plist/profile（只发 diff 与脚本，不发上游二进制） |
-| [reports/](reports/README.md) | 核查与修复报告脱敏版 13 篇 |
+| [reports/](reports/README.md) | 核查与修复报告脱敏版 14 篇 |
 | [screenshots/](screenshots/) | 实机真帧（SVG 内嵌，序列号/IP 打码） |
 | [CHANGELOG.md](CHANGELOG.md) | 更新日志，持续更新 |
 | [LICENSE](LICENSE) / [NOTICE.md](NOTICE.md) | 自有 MIT；上游许可证边界 |
@@ -161,7 +165,7 @@
 
 以后平板每修一个问题，当天同步本仓（补丁+报告+CHANGELOG），不攒批。
 
-- [ ] 屏幕键盘验通（IMK/微信输入法亲手添加后自测真打进）
+- [ ] 微信组词两步（辅助功能授权+切微信拼音，授权后真按键优先）；屏幕键盘深色/长按/翻页钮/密码框数字机主亲手点验
 - [ ] 屏上三指滑动翻译（需屏上抓原始报告开发）
 - [ ] 系统睡眠根治（现 caffeinate 兜底、屏幕常亮）
 - [ ] iCloud 登录实测、SMB/防火墙开启

@@ -4,6 +4,7 @@
 
 ## 2026-12-28（首批：进桌面后逐项修复日）
 
+- 开成共享共建仓：自有代码/脚本/补丁 MIT 明示，新增 CONTRIBUTING（补丁五件套+脱敏红线）、CONTRIBUTORS、.github issue/PR 模板，README 加「一起做大做强」章节，已知缺口逐项建 issue 打标签供认领。
 - 独立仓门面重做：截图嵌正文（打码）、徽章、目录、OPD2404 vs 2 Pro 对照表、独有清单、功能矩阵、性能实数、reports/ 与 screenshots/、patches 补齐 thermal/musecall/rotation/audio。
 - 音频：HAL 版本对齐（1 vs 2）+ 扬声器 +6dB，出声+麦克风验通；通话中重启 coreaudiod 教训。
 - 旋屏：四向解锁 + 轴向 90° 修正，立着横屏回正验通，竖屏推定未实测。

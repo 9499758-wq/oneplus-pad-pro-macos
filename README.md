@@ -32,6 +32,7 @@
 - [性能实数](#性能实数)
 - [快速开始](#快速开始)
 - [仓库结构](#仓库结构)
+- [一起做大做强（共享共建仓）](#一起做大做强共享共建仓)
 - [已知缺口与后续计划](#已知缺口与后续计划持续更新)
 - [红线与声明](#红线与声明)
 
@@ -140,8 +141,21 @@
 | [screenshots/](screenshots/) | 实机真帧（SVG 内嵌，序列号/IP 打码） |
 | [CHANGELOG.md](CHANGELOG.md) | 更新日志，持续更新 |
 | [LICENSE](LICENSE) / [NOTICE.md](NOTICE.md) | 自有 MIT；上游许可证边界 |
+| [CONTRIBUTING.md](CONTRIBUTING.md) / [CONTRIBUTORS.md](CONTRIBUTORS.md) | 共建规则（补丁五件套）与贡献者名单 |
+| [.github/](.github/) | Issue 模板（bug/功能/机型适配）与 PR 模板 |
 
 搜索关键词：OnePlus Pad Pro、OPD2404、caihong、骁龙 8 Gen 3、SM8650、macOS 27.3、UniXNU、双系统、host-usb。
+
+## 一起做大做强（共享共建仓）
+
+**这个仓开成共享仓，允许别的作者一起把 OPD2404 macOS 做大做强。** 我们自己的代码/脚本/补丁全部 **MIT**（[LICENSE](LICENSE)）：可自由使用、修改、再分发，保留声明即可；上游部分保留各自许可证与致谢链接（[NOTICE.md](NOTICE.md)），不混。
+
+欢迎上游作者 **breezeczz、xin1104、yzddmr6** 和所有 OPD2404 用户共建：
+
+- **报实测**：用 [issue 模板](.github/ISSUE_TEMPLATE/)（bug / 功能请求 / 机型适配报告），复现成功失败都欢迎。
+- **交补丁**：Fork → PR，补丁五件套（治什么/根因/装法/回滚/验通+代价）齐全，规则见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+- **认领缺口**：下方已知缺口已逐项建 issue 并打 `good first issue` / `help wanted` 标签，留言认领即可——屏幕键盘验通、屏上三指、睡眠根治、iCloud、SMB 等都等你。
+- **贡献者名单**：[CONTRIBUTORS.md](CONTRIBUTORS.md)，合并后把自己加上。
 
 ## 已知缺口与后续计划（持续更新）
 

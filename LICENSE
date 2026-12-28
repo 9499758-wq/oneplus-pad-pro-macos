@@ -20,6 +20,3 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-Scope note: this license covers only this repository's own documentation,
-scripts and patches. Upstream projects keep their own licenses; see NOTICE.md.
-No Apple system files, upstream binaries or installer packages are distributed here.

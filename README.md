@@ -1,59 +1,170 @@
-# 一加平板 Pro（OPD2404 / caihong）刷 macOS：全记录 + 完整教程 + 本地修复补丁
+<div align="center">
 
-> 实机走通版：OnePlus Pad Pro 16GB + 512GB，2026-12-27 21:57 首次进入 macOS 桌面，2026-12-28 无损升级 v0.6.60 并逐项实测、本地修复。技术帖子风格，写厚写透；没验通的如实标，不拿数据卡冒充真机。
->
-> 本仓库的文字与截图仅供介绍交流，应用本身的权利归开发者所有。更多介绍见 mjai.eu.cc。
+# 一加平板 Pro（OPD2404）原生 macOS
+
+### 骁龙 8 Gen 3 平板进 macOS 桌面 · 全程开源 · 持续更新中
+
+![机型](https://img.shields.io/badge/机型-OnePlus_Pad_Pro_OPD2404-blue)
+![芯片](https://img.shields.io/badge/芯片-Snapdragon_8_Gen_3_(SM8650)-red)
+![macOS](https://img.shields.io/badge/macOS-27.3_(26C62)-black)
+![上游](https://img.shields.io/badge/上游-xin1104_v0.6.60-green)
+![开源](https://img.shields.io/badge/全程开源-不做保留-orange)
+![更新](https://img.shields.io/badge/持续更新-2026--12--28-brightgreen)
+
+**2026-12-27 21:57 进桌面 · 2026-12-28 无损升级 v0.6.60 · 当天逐项修复音频/旋屏/发热/亮度/通话/状态面板**
+
+[完整教程](TUTORIAL.md) · [心路与踩坑](JOURNEY.md) · [补丁](patches/README.md) · [报告](reports/README.md) · [更新日志](CHANGELOG.md)
+
+</div>
+
+![关于本机：OnePlus Pad Pro / Snapdragon 8 Gen 3 / 14.33GB / macOS 27.3（序列号已打码）](screenshots/about-this-mac.svg)
+
+> 本仓库的文字与截图仅供介绍交流，应用本身的权利归开发者所有。更多介绍见 [mjai.eu.cc](https://mjai.eu.cc)。
+> 署名：老何 · 胖熊猫（Muse）带队查、修、验；机主现场拍板与目视确认。**全程开源不做保留**：我们自己的补丁、源码、脚本、报告、截图、数据全在这里；唯一不发的是脱敏项（IP/账号/密码/序列号）与上游二进制（许可证不许再分发，链接原仓）。
+
+## 目录
+
+- [先谢谢原作者](#先谢谢原作者请先读)
+- [定位核实：我们排第几、和 2 Pro 是什么关系](#定位核实我们排第几和-2-pro-是什么关系)
+- [别人没有、我们独有](#别人没有我们独有未见公开同类)
+- [实机截图](#实机截图真帧序列号ip-已打码)
+- [功能矩阵](#功能矩阵上游声称-vs-本机实测-vs-补齐后)
+- [性能实数](#性能实数)
+- [快速开始](#快速开始)
+- [仓库结构](#仓库结构)
+- [已知缺口与后续计划](#已知缺口与后续计划持续更新)
+- [红线与声明](#红线与声明)
 
 ## 先谢谢原作者（请先读）
 
-**这条路是原作者们走通的，我们只是复现者，功劳归原作者。**
+**这条路是原作者们走通的，我们只是复现者+本地修复者，功劳归原作者。**
 
 - **特别感谢 breezeczz（[UniXNU-caihong](https://github.com/breezeczz/UniXNU-caihong)）**：caihong 的 macOS 移植源头——内核、DPU 显示、NativeMetal、UFS、Wi-Fi/蓝牙、音频、版本锁（macOS 27.3 / 26C62、16 KiB 页）。谢谢你把最难的第一步走完。
 - **特别感谢 xin1104（[oneplus-pad-pro-macos](https://github.com/xin1104/oneplus-pad-pro-macos)）**：把源头成果做成能装、能升级、能回滚的安装器（RAM 启动、触控向导、host-usb、事务状态机、双 GPT 备份、无损 upgrade）。本机首装进桌面与 v0.6.60 升级全靠它。谢谢你。
-- **感谢 yzddmr6（[ErhaiStatus](https://github.com/yzddmr6/ErhaiStatus)，BSD）**：状态面板原作者，我们只做了 OPD2404 适配补丁。
+- **感谢 yzddmr6（[ErhaiStatus](https://github.com/yzddmr6/ErhaiStatus)，BSD）**：状态面板原作者（原为一加平板 2 Pro 项目），我们只做了 OPD2404 适配补丁。
 - **感谢 UniXNU 社区与每一位在 issue、CHANGELOG 里写清症状和修复的人。**
 
 回报方式：Star 上游、复现后去上游 issue 回报实测（我们已发 xin1104 #5、breezeczz #7）、新问题附时间线与日志、不拿旧版本问题打扰作者。
 
-## 这个仓库有什么
+## 定位核实：我们排第几、和 2 Pro 是什么关系
 
-| 文件 | 内容 |
+2026-12-28 GitHub 实查（检索口径：`OPD2404 macos` 共 7 个仓；`oneplus pad pro macos` 共 22 个仓含 2/3 Pro）：
+
+- **不是第一个，不吹。** OPD2404 线已有 breezeczz/UniXNU-caihong（源头，60 Star）、xin1104/oneplus-pad-pro-macos（安装器，22 Star）、xiaoyuyu6420、KFCheems 等在先。我们是**独立复现 + 本地逐项修复 + 全程开源记录**这一家。
+- 人家最热的是**一加平板 2 Pro** 线（yzddmr6/onepluspad-2pro-macos，3187 Star）——**和我们完全不是一个东西**，包绝不能套：
+
+| | 一加平板 Pro（我们） | 一加平板 2 Pro（人家） |
+|---|---|---|
+| 型号/代号 | OPD2404 / caihong | OPD2413 系 |
+| 芯片 | 骁龙 8 Gen 3（SM8650） | 骁龙 8 至尊版（SM8750） |
+| GPU | Adreno 750 | Adreno 830 系 |
+| 上游项目 | breezeczz/UniXNU-caihong + xin1104 安装器 | yzddmr6/onepluspad-2pro-macos |
+| 状态软件 | ErhaiStatus 原生不认本机，靠我们适配 | ErhaiStatus 原生支持 |
+| 成熟度 | 社区小、驱动坑多（音频版本/旋屏轴向/软键盘签名） | 社区大、迭代快 |
+
+2 Pro 的东西不能直接套我们：芯片、驱动类名（如电池 `CaihongBattery`）、传感器轴向、sysctl 键全不同。本仓所有修复都是 OPD2404 独有问题、独有解法。
+
+## 别人没有、我们独有（未见公开同类）
+
+核实口径：上游仓 / 2 Pro 线 / GitHub 检索未见同类 OPD2404 方案，才写独有。
+
+| 独有项 | 别人卡在哪 | 我们怎么解决 | 补丁 |
+|---|---|---|---|
+| ErhaiStatus OPD2404 全套适配 | 原软件是 2 Pro 的，1 代不认机器、电源卡不可用、频率温度全空 | 专属 profile + 电池类名补丁 + root 桥守护发布数字属性 + 源码补丁补 GPU 频率/CPU 温度/输入电压/手电筒/切系统 | [patches/erhai](patches/erhai/) |
+| 胖熊猫键盘 IMK 输入法 | 上游软键盘签名坏、虚拟 HID ad-hoc 过不了 AMFI；CGEvent 注射死于辅助功能无条目 | 真 IMK 输入法 insertText 直进框、雾凇词库 545636 条、不用辅助功能权限（差亲手添加一次，未验通如实标） | [patches/padkeys-im](patches/padkeys-im/) |
+| 温控守护 thermalfix | 发热 86–88℃、亮度约 58 秒一跳、锁 60Hz 丢高刷 | 封顶亮度/CPU/充电 + 冻结 corebrightnessd + 144Hz 锁恒定，降到 66–75℃ nominal 保高刷 | [patches/thermal](patches/thermal/) |
+| 通话守护 musecallguard | 点挂断无响应、听不见，死会话没人收尾 | 20 秒轮询 TCP 全 CLOSE_WAIT 约 60 秒自动优雅重启 | [patches/musecall](patches/musecall/) |
+| 音频 HAL 版本对齐 +6dB | 上游 issue #4 还在修，扬声器+麦克风一起挂 | 查实内核 version 1 vs HAL version 2 握手死循环，一条指令对齐 + 增益补丁，先修通 | [patches/audio](patches/audio/) |
+| 旋屏轴向 90° 修正 | 解锁四向后立着横屏画面横过来 | 实测传感器轴向、补丁守护四向映射改对、键盘钉死 0° | [patches/rotation](patches/rotation/) |
+
+## 实机截图（真帧，序列号/IP 已打码）
+
+| 关于本机 | ErhaiStatus 面板（适配后） |
 |---|---|
-| [TUTORIAL.md](TUTORIAL.md) | **完整可复现教程**：能不能刷、准备清单、下载核哈希、备份、只读预检、触控向导/host-usb 双路线、进桌面验收、必做设置、升级纪律、已知未完项、Xcode 开发环境、Mac 联动、故障速查、回滚、今日本地修复（第 14 节） |
-| [JOURNEY.md](JOURNEY.md) | **心路历程与踩坑全记录**：阶段 0–7、20 条编号踩坑、后来者快速上手 9 步、止损红线 |
-| [patches/](patches/README.md) | **我们自己的本地修复补丁/源码/脚本**（只发 diff 与脚本，不发上游二进制/整包） |
-| [LICENSE](LICENSE) / [NOTICE.md](NOTICE.md) | 本仓自有文档与脚本 MIT；上游各自许可证见 NOTICE |
+| ![关于本机](screenshots/about-this-mac.svg) | ![ErhaiStatus 面板](screenshots/erhai-panel.svg) |
+
+| 终端 Xcode 真编译 | 储存空间 |
+|---|---|
+| ![Xcode 终端](screenshots/xcode-terminal.svg) | ![储存](screenshots/storage.svg) |
+
+## 功能矩阵（上游声称 vs 本机实测 vs 补齐后）
+
+| 功能 | 上游 | 本机实测 | 补齐后 |
+|---|---|---|---|
+| 进桌面/双系统 | ✅ | ✅ 12-27 21:57，v0.6.60 无损升级 | ✅ |
+| 显示 3000×2120@144Hz | ✅ | ✅ 154 模式七档刷新率 | ✅ 锁恒定防闪 |
+| Wi-Fi/蓝牙 | ✅ | ✅ 原厂固件约 66Mbps / 蓝牙 On | ✅ |
+| 音频出声+麦克风 | ⚠️ issue #4 在修 | ❌ 一起挂 | ✅ 本地补丁修通 +6dB |
+| 旋屏四向 | ⚠️ 偏 90° | ❌ 立着横屏横过来 | ✅ 轴向修正（竖屏推定未实测） |
+| 发热/亮度 | ⚠️ | ❌ 86–88℃、亮度跳 | ✅ 66–75℃ nominal（自动亮度/夜览牺牲） |
+| 状态面板 | 2 Pro 原生 | ❌ 不认机器 | ✅ 全套适配（循环次数无数据不编） |
+| 屏幕软键盘 | ⚠️ 签名坏 | ❌ 拉不起来 | ⚠️ IMK 版已装差亲手添加，未验通 |
+| 三指手势 | 键盘触控板五指 | ❌ 无键盘无触控板设备 | ⚠️ 开关+热角补齐，接键盘可用；屏上三指未做 |
+| 相机/硬编 | ✅ | ✅ 双摄认到、H.264/HEVC 会话成 | ✅（实拍未测） |
+| Xcode 编译 | — | ✅ Swift 真编译输出 | ✅ |
+| 睡眠 | s2idle 声称 | ❌ 整夜挂死 | ⚠️ caffeinate 防睡兜底 |
+| iCloud/SMB/防火墙 | 声称可登 | ❌ 未登录/未开 | 待机主登录/点头 |
+| USB/DP/笔/蓝牙耳机 | 声称 | ⚠️ 缺外设未实测 | 接上逐项测 |
+| AirDrop/OTA/FileVault/Rosetta/截屏/swap | 不支持 | ❌ | ❌ 如实 |
+| 黑边 | 已知 | ❌ 四面 | 待全景定边宽 |
+
+## 性能实数
+
+| 项 | 实数 |
+|---|---|
+| 系统 | macOS 27.3 (26C62)，8 核，14.33GiB，16K 页 |
+| 储存 | Data 334.81GB，空闲约 318GB（安卓 userdata 128GiB 口径） |
+| 显示 | 3000×2120@144Hz，亮度封顶 700 恒定 |
+| 温度 | 修复前 cpuss 86–88℃ heavy → 修复后 66–75℃，面板机身/GPU 约 36℃ nominal |
+| 频率 | 四域上限 2.40/2.40/2.40/2.27 GHz（CPU 封顶 2400MHz）；GPU Adreno 750 实测 578/834MHz |
+| 电源 | 外部供电 89%，输入 4.98V·1.51A，整机约 7.5W，健康 100% |
+| 网络 | Wi-Fi 约 66Mbps；Mac 联动 SSH 约 149Mbps |
+| 开发 | Xcode 26.3 / Swift 真编译通过，SDK 齐 |
+
+## 快速开始
+
+1. 先 Star 并读上游：breezeczz/UniXNU-caihong、xin1104/oneplus-pad-pro-macos，确认你的机型是 **OPD2404**（2 Pro 包绝不能套）。
+2. 照 [TUTORIAL.md](TUTORIAL.md) 走：准备 → 核哈希 → 备份 → 只读预检 → 触控向导/host-usb → 进桌面验收 → 必做设置（caffeinate 防整夜挂死）。
+3. 进桌面后按 [patches/README.md](patches/README.md) 逐项打本地补丁，每项有治什么/装法/回滚/验通/代价。
+4. 踩坑先查 [JOURNEY.md](JOURNEY.md) 20 条与 [reports/](reports/README.md)。
+5. 复现成功去上游 issue 回报实测。
+
+## 仓库结构
+
+| 路径 | 内容 |
+|---|---|
+| [TUTORIAL.md](TUTORIAL.md) | 完整可复现教程（含第 14 节今日修复） |
+| [JOURNEY.md](JOURNEY.md) | 心路历程阶段 0–7 + 20 条踩坑 + 止损红线 |
+| [patches/](patches/README.md) | 全部本地补丁/源码/脚本/plist/profile（只发 diff 与脚本，不发上游二进制） |
+| [reports/](reports/README.md) | 核查与修复报告脱敏版 13 篇 |
+| [screenshots/](screenshots/) | 实机真帧（SVG 内嵌，序列号/IP 打码） |
+| [CHANGELOG.md](CHANGELOG.md) | 更新日志，持续更新 |
+| [LICENSE](LICENSE) / [NOTICE.md](NOTICE.md) | 自有 MIT；上游许可证边界 |
 
 搜索关键词：OnePlus Pad Pro、OPD2404、caihong、骁龙 8 Gen 3、SM8650、macOS 27.3、UniXNU、双系统、host-usb。
 
-## 结论先行（验收实数）
+## 已知缺口与后续计划（持续更新）
 
-- 机型 OPD2404 / caihong，骁龙 8 Gen 3，16GB + 512GB，ColorOS 16.0.5 起步，Bootloader 已解锁。
-- 路线：xin1104 安装器，v0.6.55 首装（触控向导黑屏改 host-usb）21:57 进桌面；v0.6.60 无损升级，数据保留。
-- 双系统：Android userdata 128GiB 口径，macOS Data 约 334.81GB、空闲约 318GB。
-- 实测通：Wi-Fi（原厂整套固件，约 66Mbps）、144Hz、触控、旋屏四向（轴向修正后）、蓝牙、音频出声+麦克风（本地补丁后）、相机系统认到、VideoToolbox 硬编会话、Xcode 命令行真编译、SSH 远程接管、Mac 联动约 149Mbps。
-- 如实未全通：屏幕软键盘（上游签名坏，本地输入法差机主亲手添加一次）、屏上三指滑动（上游手势是磁吸键盘触控板的）、自动亮度/夜览（防闪冻结牺牲）、睡眠（caffeinate 防整夜挂死）、截屏驱动、黑边、swap=0、iCloud 未登录实测、USB/DP/笔/蓝牙耳机缺外设未实测。详见教程第 9、14 节。
+以后平板每修一个问题，当天同步本仓（补丁+报告+CHANGELOG），不攒批。
 
-## 我们自己改了什么（逐项，补丁在 patches/）
-
-1. **音频**：v0.6.60 内核/HAL 版本不一致（1 vs 2）握手死循环，改一条指令对齐 + 扬声器 +6dB 增益；afplay 出声、麦克风活验通。通话中重启 coreaudiod 会掐断会话，教训写明。
-2. **旋屏**：解锁四向 + 查实传感器轴向偏 90°，补丁版守护四向映射改对、磁吸键盘钉死 0°；立着横屏自动回正验通，竖屏两向推定未实测如实标。
-3. **发热/亮度闪**：环境光传感器数值异常顶满亮度与温控打架；温控守护封顶亮度/CPU/充电、冻结 corebrightnessd、144Hz 锁恒定防空闲降频闪；cpuss 86–88℃ → 66–75℃，thermal 回 nominal。代价：自动亮度/夜览牺牲。
-4. **通话卡死守护**：死会话 TCP 全 CLOSE_WAIT 时自动优雅重启应用；直连被断根因未治，守护是兜底。
-5. **ErhaiStatus 适配 OPD2404**：专属 profile 认机器、电池类名补丁（AppleSmartBattery → CaihongBattery）、root 桥守护发布频率/温度数字属性、源码补丁补 GPU 频率/CPU 温度行/输入电压电流/手电筒/切系统按钮。循环次数驱动无数据不编数。
-6. **屏幕键盘**：上游 PadTouchKeyboard 签名坏、虚拟 HID ad-hoc 过不了 AMFI；自研改 IMK 输入法形态（insertText 直进框），已装注册差亲手添加，未验通不报好。微信输入法 Mac 版无自带屏幕键盘，已装差添加。
-7. **手势**：三指拖移/调度中心/App Exposé/启动台/显示桌面开关 + 热角补齐，接官方键盘/蓝牙触控板可用；屏上三指上游没做。
-8. **深度核查顺手修**：Safari 崩溃代理禁用、Xcode 许可、node PATH、默认浏览器、powernap/standby 关。
+- [ ] 屏幕键盘验通（IMK/微信输入法亲手添加后自测真打进）
+- [ ] 屏上三指滑动翻译（需屏上抓原始报告开发）
+- [ ] 系统睡眠根治（现 caffeinate 兜底、屏幕常亮）
+- [ ] iCloud 登录实测、SMB/防火墙开启
+- [ ] USB-C OTG/DP 双屏、笔压感、蓝牙耳机、相机实拍（缺外设）
+- [ ] 四面黑边、截屏驱动、swap=0、自动亮度/夜览恢复
+- [ ] 上游跟进：xin1104 新版、音频 #4 官方修法对照、ErhaiStatus profile 投稿上游
 
 ## 红线与声明
 
-- 不分发 Apple 系统文件、不提供安装包、不提供破解工具；上游二进制/整包一律不发（breezeczz 已改非商用不可再分发），只发我们自己的 diff/脚本/说明并致谢链接。
-- 刷机有变砖与清数据风险：备份、核哈希、预检全过再写盘；绝不点「传输文件」/MTP，不盲重试写盘，不 erase boot_a，不手动切槽，不擦校准分区。
-- 一加平板 2 Pro（OPD2413）的包绝不能套 OPD2404。
+- 不分发 Apple 系统文件、不提供安装包、不提供破解工具；上游二进制/整包一律不发（breezeczz 已改非商用不可再分发），只发我们自己的 diff/脚本/说明并致谢链接。ErhaiStatus BSD 保留原作者声明。
+- 刷机有变砖与清数据风险：备份、核哈希、预检全过再写盘；绝不点「传输文件」/MTP，不盲重试写盘，不 erase boot_a，不手动切槽，不擦校准分区。FileVault 别开。
+- 一加平板 2 Pro 的包绝不能套 OPD2404。
 - 文中无 IP、无账号、无密码、无序列号，已脱敏。脚本里 `ssh pad` 是本机别名，按自己机器改。
+- 没验通的不写修好；失败路线也写（PadKeys CGEvent 为什么死、锁 60Hz 为什么错，见教程/报告）。
 
 ## 再次感谢
 
 再次特别感谢 breezeczz、xin1104、yzddmr6 与 UniXNU 社区。没有原作者的开源与连夜迭代，就没有这台平板上的 macOS 桌面。后来者请先 Star 上游、读上游文档，再照本仓教程动手；复现成功记得回上游 issue 报实测，让下一位少摔一次。
 
-署名：老何 · 胖熊猫（Muse）带队查、修、验；机主现场拍板与目视确认。
+署名：老何 · 胖熊猫（Muse）带队查、修、验；机主现场拍板与目视确认。全程开源，持续更新。

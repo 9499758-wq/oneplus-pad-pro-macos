@@ -30,3 +30,16 @@
 - **温控守护**：常驻 15 秒一轮，亮度封顶 700、144Hz 锁恒定、idle_30hz=0、冻结 corebrightnessd、CPU 上限 2400MHz、充电上限 80%。代价：自动亮度/夜览/原彩牺牲。参数按自己机器调，恢复哪项改哪项。
 - **通话守护**：20 秒轮询，通话 TCP 全 CLOSE_WAIT 连续约 60 秒自动优雅重启应用。根因未治，兜底用。
 - **深度核查顺手修**：Safari 崩溃代理禁用、powernap/standby 关、node PATH、默认浏览器 Chrome。
+
+
+## thermal/ — 温控守护（保 144Hz 不闪）
+- `thermalfix.sh` + `com.panda.thermalfix.plist`：通用版脚本与 LaunchDaemon 模板，参数（亮度封顶 700/CPU 2400MHz/充电 80%/冻结 corebrightnessd/144Hz 锁恒定）写清可调；sysctl 键名按自己机型上游文档核对后启用。回滚：bootout + `killall -CONT corebrightnessd`。验通：温度 nominal、亮度零跳变、144Hz 在。代价：自动亮度/夜览牺牲。
+
+## musecall/ — 通话死会话守护
+- `musecallguard.sh`：20 秒轮询、TCP 全 CLOSE_WAIT 约 60 秒自动优雅重启目标应用（APP/PORT 可改）。根因未治，兜底。
+
+## rotation/ — 旋屏轴向
+- `README-rotation.md`：轴向实测与四向映射改法（不发上游整包）。
+
+## audio/ 补充
+- `README-audio.md`：版本对齐与 +6dB 修法、验通、教训（不发驱动二进制）。

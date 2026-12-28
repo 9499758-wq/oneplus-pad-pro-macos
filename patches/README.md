@@ -1,0 +1,32 @@
+# patches — 本地修复补丁索引
+
+只发我们自己的 diff/脚本/说明，不发上游驱动二进制、安装包或整包。每个补丁：治什么、怎么装、怎么回滚、验通标准、已知代价。背景与实数见 [../TUTORIAL.md](../TUTORIAL.md) 第 14 节。
+
+## erhai/ — ErhaiStatus 适配 OPD2404（原作者 yzddmr6，BSD）
+
+- `profile-opd2404.json5`：专属 profile，装到 `~/Library/Application Support/ErhaiStatus/profile.json5` 后重启应用。认机器标题/版本胶囊、144Hz、Adreno 750、自动旋转开关。回滚：删 profile 重启。
+- `battery-class-patch.py`：电源卡「不可用」根因是写死读 `AppleSmartBattery`、平板驱动类名 `CaihongBattery`；脚本对已装 App 二进制做类名补丁后需重签。回滚：官方 zip 重装。验通：面板显示外部供电/适配器/健康/温控。
+- `bridge-daemon.py`：root 桥守护，每 1 秒解析字符串 sysctl，往 IOResources 发布四域频率与三温度数字属性，profile 映射后显示。装为 LaunchDaemon（需管理员一次）。回滚：bootout 并删 plist。验通：面板频率/温度活变且与 ioreg 对上。
+- `opd2404.patch.diff`：改 ErhaiStatus 源码重编的 diff（GPU 频率、CPU 温度行、输入电压/电流、手电筒四档、重启到 Android/Fastboot/启动菜单）。官方更新覆盖后需重编。电池循环次数驱动无数据，不编数。
+
+## padkeys-im/ — 胖熊猫键盘（IMK 输入法形态，未全通）
+
+- `main.swift` / `register.swift` / `Info.plist` / `build-on-mac.sh`：真 IMK 输入法，点键 insertText 直进框，不用辅助功能/虚拟 HID 权限；自带拼音候选（构建时下载 rime-ice 词库生成，本仓不分发词库）。
+- 现状如实：已装注册，差机主在设置亲手添加一次（第三方输入法首次启用是系统同意门），添加后须自测回读验真打进才算好。脚本里 `ssh pad` 是本机别名，按自己机器改。
+- 上游 PadTouchKeyboard 签名坏（resource envelope obsolete）、虚拟 HID entitlement ad-hoc 过不了 AMFI 被 SIGKILL，是换此路线的根因。
+
+## audio/ — 音频探针与修法说明
+
+- `audio-probe.c`：open/map 探针，定位 HAL 握手失败层。
+- 修法（不发驱动二进制）：v0.6.60 内核给 version 1、HAL 要 version 2，校验不过 open 死循环（opens 涨到 23514、从未 StartOutput）；对齐版本一条指令装回重签、重启 coreaudiod，afplay 出声+麦克风活验通。扬声器 +6dB 增益同法二进制补丁，改前版留平板可回滚。**教训：通话中绝不重启 coreaudiod，会掐断会话。**
+
+## gestures/ — 手势与热角
+
+- `fix-gesture-prefs.sh`：三指拖移、调度中心/App Exposé/启动台/显示桌面手势显式开 + 热角补齐，Dock 重启生效。接官方磁吸键盘/蓝牙触控板可用；屏上三指滑动上游没做（触摸屏是 digitizer，macOS 只当指针），不假报。
+
+## 其余修复（方法记录，无独立脚本文件）
+
+- **旋屏轴向**：传感器 +X 朝前摄/顶边、+Y 朝左，上游假设 +Y 朝前摄偏 90°；基于 v0.6.60 源码编译补丁版守护，四向映射 right→0°、top→90°、left→180°、bottom→270°，磁吸键盘钉死 0°，用户级 LaunchAgent 常驻、原守护 disable 可回滚。立着横屏自动回正验通；竖屏两向推定未实测。
+- **温控守护**：常驻 15 秒一轮，亮度封顶 700、144Hz 锁恒定、idle_30hz=0、冻结 corebrightnessd、CPU 上限 2400MHz、充电上限 80%。代价：自动亮度/夜览/原彩牺牲。参数按自己机器调，恢复哪项改哪项。
+- **通话守护**：20 秒轮询，通话 TCP 全 CLOSE_WAIT 连续约 60 秒自动优雅重启应用。根因未治，兜底用。
+- **深度核查顺手修**：Safari 崩溃代理禁用、powernap/standby 关、node PATH、默认浏览器 Chrome。

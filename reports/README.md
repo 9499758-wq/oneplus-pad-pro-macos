@@ -19,3 +19,6 @@
 - [notch-fix.md](notch-fix.md) — 灵动岛解决-20261228-2228.md（ADT 三键归 0）
 - [standby-cover-drain-hall.md](standby-cover-drain-hall.md) — 待机耗死+合盖传感器死+锁屏黑（2026-12-29，keepawake v5）
 - [upgrade-v0665-push-pitfalls.md](upgrade-v0665-push-pitfalls.md) — 升级 v0.6.60→v0.6.65 踩坑（push-macos 三 bug/刘海预打/用户态没升）
+- [menubar-icons-fix.md](menubar-icons-fix.md) — 菜单栏 WiFi/电池图标（WiFi=2/Battery=2，Battery 键缺失补写，待目视，2026-12-29 下午）
+- [tray-replicant-0dcloud-fix.md](tray-replicant-0dcloud-fix.md) — 托盘 NSStatusItem 重绘死循环 100%→1.5%（隐藏状态项+守护 v2，2026-12-29 下午）
+- [full-audit-fix-20261229.md](full-audit-fix-20261229.md) — 全功能核查 35 行矩阵+ErhaiStatus KeepAlive 自愈+同步代理崩溃循环禁用+修不了清单（2026-12-29 下午）

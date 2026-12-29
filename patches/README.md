@@ -57,3 +57,10 @@
 ## notch/ — 灵动岛/刘海删除（2026-12-28 晚修通）
 
 - `patch_notch_all.py` + [README](notch/README.md)：ADT 三键（partially-occluded / round-cornered / artwork-device-subtype）归 0，只改 4 字节，safeTop 42.5→0。只改前两键无效实测，几何在 subtype。上游升级覆盖 ADT 后重跑（v0.6.65 已实证带回、预打有效）。回滚：备份 ADT 拷回重启。
+
+## 其余修复补充（2026-12-29 下午，方法记录）
+
+- **ErhaiStatus 自愈**：`~/Library/LaunchAgents/org.erhai.status.plist` 的 KeepAlive 必须 true（`plutil -replace KeepAlive -bool true` + `launchctl kickstart gui/$UID/org.erhai.status`），否则被 sudden termination 后胶囊永久消失。回滚：改回 false。验通：杀进程后自动拉起在册。
+- **无 iCloud 同步代理止崩**：SafariBookmarksSyncAgent / guidedbrowsingd / AuthenticationServicesAgent / PasswordBreachAgent 单日崩 275 次，`launchctl disable gui/$UID/<label>` + bootout；登录 iCloud 后 `launchctl enable` 恢复。命令全文见 [../reports/full-audit-fix-20261229.md](../reports/full-audit-fix-20261229.md)。
+- **菜单栏图标值**：macOS 27 显示=2/不显示=8（旧档 18 无效），Battery 键缺失需补写，见 [../reports/menubar-icons-fix.md](../reports/menubar-icons-fix.md)（目视待确认）。
+- **托盘重绘死循环**：隐藏应用 NSStatusItem（`defaults write <bundle> "NSStatusItem Visible tray_manager" -bool false`，键名按应用而异）+ 守护前台绝不冻结，见 [../reports/tray-replicant-0dcloud-fix.md](../reports/tray-replicant-0dcloud-fix.md)。

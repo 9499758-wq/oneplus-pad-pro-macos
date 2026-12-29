@@ -11,7 +11,7 @@
 ![开源](https://img.shields.io/badge/全程开源-不做保留-orange)
 ![更新](https://img.shields.io/badge/持续更新-2026--12--29-brightgreen)
 
-**2026-12-27 21:57 进桌面 · 12-28 逐项修复音频/旋屏/发热/亮度/通话/状态面板/屏幕键盘/灵动岛 · 12-29 合盖耗电根因查实 + 受控升级 v0.6.65**
+**2026-12-27 21:57 进桌面 · 12-28 逐项修复音频/旋屏/发热/亮度/通话/状态面板/屏幕键盘/灵动岛 · 12-29 合盖耗电根因查实 + 受控升级 v0.6.65 · 12-29 下午全功能核查+菜单栏/托盘卡死修复**
 
 [完整教程](TUTORIAL.md) · [心路与踩坑](JOURNEY.md) · [补丁](patches/README.md) · [报告](reports/README.md) · [更新日志](CHANGELOG.md)
 
@@ -79,6 +79,8 @@
 | 旋屏轴向 90° 修正 | 解锁四向后立着横屏画面横过来 | 实测传感器轴向、补丁守护四向映射改对、键盘钉死 0° | [patches/rotation](patches/rotation/) |
 | 合盖即时息屏 keepawake | Hall 合盖传感器从没启动（上游没给 streaming 兜底），套壳一夜 89%→3% | 环境光骤降判合盖约 3 秒息屏/开盖亮回 + 低电关机保命；内核真修补丁已写待刷 | [patches/keepawake](patches/keepawake/) |
 | 灵动岛/刘海删除 | ADT 产品身份抄带刘海 MacBook，菜单栏中间黑岛、安全区 42.5pt | 三键归 0（几何在 artwork-device-subtype，只改 4 字节），升级带回时预打 | [patches/notch](patches/notch/) |
+| ErhaiStatus 自愈 + 同步代理止崩 | KeepAlive=false 被系统杀后胶囊永久消失；无 iCloud 时同步代理单日崩 275 次堆 820 份报告 | KeepAlive=true 自愈；4 个同步代理 launchctl disable（可逆，登录 iCloud 后恢复），load 回落 1.87 | [reports/full-audit-fix-20261229.md](reports/full-audit-fix-20261229.md) |
+| 托盘重绘死循环止卡 | 带托盘图标的应用界面 100% CPU 连带 WindowServer 52–71%（真 Mac 同版 1.3%） | 隐藏 NSStatusItem + 守护 v2 前台绝不冻结，界面回落 1.2–1.5% | [reports/tray-replicant-0dcloud-fix.md](reports/tray-replicant-0dcloud-fix.md) |
 
 ## 实机截图（真帧，序列号/IP 已打码）
 
@@ -100,17 +102,17 @@
 |---|---|---|---|
 | 进桌面/双系统 | ✅ | ✅ 12-27 21:57，12-29 受控升级 v0.6.65（推送工具 3 bug 绕过） | ✅ |
 | 显示 3000×2120@144Hz | ✅ | ✅ 154 模式七档刷新率 | ✅ 锁恒定防闪 |
-| Wi-Fi/蓝牙 | ✅ | ✅ 原厂固件约 66Mbps / 蓝牙 On | ✅ |
+| Wi-Fi/蓝牙 | ✅ | ✅ 802.11ax 5GHz -26dBm 速率 2161 / 蓝牙 On；networksetup 报未关联口径不一致 | ✅ 菜单栏图标值 WiFi=2/Battery=2 已写回读，目视待确认 |
 | 音频出声+麦克风 | ⚠️ issue #4 在修 | ❌ 一起挂 | ✅ 本地补丁修通 +6dB |
 | 旋屏四向 | ⚠️ 偏 90° | ❌ 立着横屏横过来 | ✅ 轴向修正（竖屏推定未实测） |
 | 发热/亮度 | ⚠️ | ❌ 86–88℃、亮度跳 | ✅ 66–75℃ nominal（自动亮度/夜览牺牲） |
-| 状态面板 | 2 Pro 原生 | ❌ 不认机器 | ✅ 全套适配（循环次数无数据不编） |
+| 状态面板 | 2 Pro 原生 | ❌ 不认机器 | ✅ 全套适配 + KeepAlive=true 自愈（循环次数无数据不编） |
 | 屏幕软键盘 | ⚠️ 签名坏 | ❌ 拉不起来、打不进中文 | ✅ 独立修通：拼音整句组词/删除/双击弹出/密码框让位（微信组词差授权+切换） |
 | 三指手势 | 键盘触控板五指 | ❌ 无键盘无触控板设备 | ⚠️ 开关+热角补齐，接键盘可用；屏上三指未做 |
 | 相机/硬编 | ✅ | ✅ 双摄认到、H.264/HEVC 会话成 | ✅（实拍未测） |
 | Xcode 编译 | — | ✅ Swift 真编译输出 | ✅ |
 | 睡眠/合盖 | 深睡代码进 v0.6.65 但 boot-arg 门禁默认关 | ❌ 整夜挂死；Hall 死合盖一夜 89%→3% | ⚠️ keepawake 合盖约 3 秒息屏+低电关机，整夜实测待补 |
-| iCloud/SMB/防火墙 | 声称可登 | ❌ 未登录/未开 | 待机主登录/点头 |
+| iCloud/SMB/防火墙 | 声称可登 | ❌ 未登录/未开；无 iCloud 同步代理单日崩 275 次 | ⚠️ 4 个同步代理已禁用止崩（登录后恢复）；登录/开启待机主 |
 | USB/DP/笔/蓝牙耳机 | 声称 | ⚠️ 缺外设未实测 | 接上逐项测 |
 | AirDrop/OTA/FileVault/Rosetta/截屏/swap | 不支持 | ❌ | ❌ 如实 |
 | 黑边 | 已知 | ❌ 四面 | 待全景定边宽 |
@@ -143,7 +145,7 @@
 | [TUTORIAL.md](TUTORIAL.md) | 完整可复现教程（含第 14 节本地修复、第 15 节合盖耗电与升级踩坑） |
 | [JOURNEY.md](JOURNEY.md) | 心路历程阶段 0–7 + 20 条踩坑 + 止损红线 |
 | [patches/](patches/README.md) | 全部本地补丁/源码/脚本/plist/profile（只发 diff 与脚本，不发上游二进制） |
-| [reports/](reports/README.md) | 核查与修复报告脱敏版 17 篇 |
+| [reports/](reports/README.md) | 核查与修复报告脱敏版 20 篇 |
 | [screenshots/](screenshots/) | 实机真帧（SVG 内嵌，序列号/IP 打码） |
 | [CHANGELOG.md](CHANGELOG.md) | 更新日志，持续更新 |
 | [LICENSE](LICENSE) / [NOTICE.md](NOTICE.md) | 自有 MIT；上游许可证边界 |
@@ -175,6 +177,8 @@
 - [ ] USB-C OTG/DP 双屏、笔压感、蓝牙耳机、相机实拍（缺外设）
 - [ ] 四面黑边、截屏驱动、swap=0、自动亮度/夜览恢复
 - [ ] 上游跟进：xin1104 下一版（含触控唤醒加速、合盖唤醒冻结/掉帧修复）、push-macos 三 bug 报 issue、ErhaiStatus profile 投稿上游
+- [ ] signpost_reporter 空转（峰值 33–98%、持续约 9–10% CPU，root 守护，管理员重启能否清零未验）；pad-companion 窗口开时 NSTimer 空转 62.1%（临时关窗回落 0%，待上游修）；CacheDeleteExtension 崩 9 次/日无禁用口
+- [ ] 菜单栏 WiFi/电池图标目视确认（设置值 WiFi=2/Battery=2 已回读，截屏驱动不支持远程看不到）
 
 ## 红线与声明
 

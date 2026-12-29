@@ -2,6 +2,15 @@
 
 以后平板每修一个问题，当天同步本仓：补丁 + 报告 + 本日志，不攒批。
 
+## 2026-12-29 下午（全功能核查 + 菜单栏/托盘卡死修复）
+
+- 全功能核查 35 行矩阵（通/坏/未测+实数）：整机 load 4–10、使用中 6.5–10.5W 回落到 load 1.87、WindowServer 1.0%。报告 reports/full-audit-fix-20261229.md。
+- ErhaiStatus 自愈：LaunchAgent KeepAlive=false 被 sudden termination 杀后不自启、胶囊消失桥守护空跑；改 KeepAlive=true + kickstart 回读在册。装 ErhaiStatus 的都应改。
+- 无 iCloud 同步代理崩溃循环禁用：SafariBookmarksSyncAgent/AuthenticationServicesAgent/guidedbrowsingd 单日崩 275 次（97+96+82，ips 累计 820 份），连同 PasswordBreachAgent 一并 launchctl disable+bootout，崩溃报告零增长、load 回落；iCloud 登录后 enable 恢复，命令与回滚在全功能报告。
+- 菜单栏 WiFi/电池图标：Battery 键缺失、旧档 18 无效，macOS 27 显示值 WiFi=2/Battery=2 + BatteryShowPercentage + NSStatusItem Visible 回读通过；图标是否真显示待机主目视（截屏驱动不支持），不写修好。报告 reports/menubar-icons-fix.md。networksetup 报未关联与 Connected 矛盾属 nativewifi 口径。
+- 托盘重绘死循环：带 NSStatusItem 的应用（0dcloud 实证）界面 100% CPU + WindowServer 52–71%，sample 实锤 replicant 重绘死循环，真 Mac 同版仅 1.3%；隐藏状态项后界面 1.2–1.5%、WindowServer 1.0%，守护 v2 前台绝不冻结。报告 reports/tray-replicant-0dcloud-fix.md。
+- 已知问题新增实数：signpost_reporter 开机后升至 33–98%、持续约 9–10% CPU（root 守护未修）；pad-companion 窗口开时主线程 NSTimer 空转 62.1%、关窗回落 0%（上游问题，临时关窗）；CacheDeleteExtension 崩 9 次/日无禁用口。
+
 ## 2026-12-29（合盖耗电 + 升级 v0.6.65 踩坑日）
 
 - 待机耗死根因查实：套壳合盖一夜 89%→3%（约 11.5%/小时）不是待机耗电，是 Hall 合盖传感器从没启动（on-change 订阅失败、上游只给 ALS streaming 兜底没给 Hall，`ev=0 st=0`）+ 防睡守护 `caffeinate -dims` 挡死闲置息屏，显示管线在壳子底下整夜跑。报告 reports/standby-cover-drain-hall.md。

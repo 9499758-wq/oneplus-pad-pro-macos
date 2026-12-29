@@ -1,0 +1,32 @@
+diff --git a/userland/pad-companion/CaihongMetrics.h b/userland/pad-companion/CaihongMetrics.h
+index 4624a9c..70dcaed 100644
+--- a/userland/pad-companion/CaihongMetrics.h
++++ b/userland/pad-companion/CaihongMetrics.h
+@@ -349,6 +349,13 @@ static inline BOOL CaihongInterfaceIsUsbBacked(const char *ifname) {
+         swapUsed,
+         rawPressure);
+     metrics.has_swap_usage = hasSwap;
++    /* 内存百分比与系统口径对齐: kern.memorystatus_level 即 memory_pressure
++       的空闲百分比, 显示占用 = 100 - 空闲。原 app+wired 口径把内核常驻
++       全算占用, 16GB 机常显 60%+ 误导; GB 明细仍保留 app/wired/compressed。 */
++    int memLevel = -1;
++    if (CaihongReadSysctlInt("kern.memorystatus_level", &memLevel) && memLevel >= 0 && memLevel <= 100) {
++        metrics.used_percent = 100 - memLevel;
++    }
+     return metrics;
+ }
+ 
+diff --git a/userland/pad-companion/PadCompanion.m b/userland/pad-companion/PadCompanion.m
+index 0bc6ca5..4d5433b 100644
+--- a/userland/pad-companion/PadCompanion.m
++++ b/userland/pad-companion/PadCompanion.m
+@@ -3296,6 +3296,9 @@ - (void)fetchReleasesListFallbackWithCurrentVer:(NSString *)currentVer {
+ }
+ 
+ - (void)checkUpdatesSilently:(BOOL)silent {
++    /* 混合包防 OTA: 65 内核 + 67 用户态, 内部升级会装 67 全量内核黑桌面。
++       静默自动查更新关闭; 手动检查保留, 安装前须人工确认上游已修 A 组。 */
++    if (silent) return;
+     if (self.checkingUpdate) {
+         if (!silent) [self presentControlError:PadL(@"正在检查更新，请稍候。", @"A check is already in progress.")];
+         return;

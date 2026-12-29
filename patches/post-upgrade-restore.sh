@@ -75,3 +75,20 @@ fi
 # 7. 回读汇总
 say "agents: $(launchctl list | grep -c com.panda) panda agents"
 say "done. 逐件亲手验：手势/合盖/启动台网格/状态栏"
+
+# 8. DeepSeek Harness 大肥鱼图标（自家定版，升级覆盖后恢复）
+ICON_PNG="$PACK/10-mac-side/deepseek-fatfish-1024.png"
+if [ -f "$ICON_PNG" ]; then
+  for app in "/Applications/DeepSeek Harness.app" "$HOME/Applications/DeepSeek Harness.app"; do
+    if [ -d "$app" ]; then
+      swift - "$ICON_PNG" "$app" <<'SWIFT' && say "fatfish icon set: $app" || say "fatfish icon FAIL: $app"
+import AppKit
+let img = NSImage(contentsOfFile: CommandLine.arguments[1])!
+print(NSWorkspace.shared.setIcon(img, forFile: CommandLine.arguments[2], options: []))
+SWIFT
+    fi
+  done
+  killall Dock 2>/dev/null
+else
+  say "fatfish icon missing: $ICON_PNG"
+fi

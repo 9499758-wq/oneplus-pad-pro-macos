@@ -7,11 +7,11 @@
 ![机型](https://img.shields.io/badge/机型-OnePlus_Pad_Pro_OPD2404-blue)
 ![芯片](https://img.shields.io/badge/芯片-Snapdragon_8_Gen_3_(SM8650)-red)
 ![macOS](https://img.shields.io/badge/macOS-27.3_(26C62)-black)
-![上游](https://img.shields.io/badge/上游-xin1104_v0.6.60-green)
+![上游](https://img.shields.io/badge/上游-xin1104_v0.6.65-green)
 ![开源](https://img.shields.io/badge/全程开源-不做保留-orange)
-![更新](https://img.shields.io/badge/持续更新-2026--12--28-brightgreen)
+![更新](https://img.shields.io/badge/持续更新-2026--12--29-brightgreen)
 
-**2026-12-27 21:57 进桌面 · 2026-12-28 无损升级 v0.6.60 · 当天逐项修复音频/旋屏/发热/亮度/通话/状态面板**
+**2026-12-27 21:57 进桌面 · 12-28 逐项修复音频/旋屏/发热/亮度/通话/状态面板/屏幕键盘/灵动岛 · 12-29 合盖耗电根因查实 + 受控升级 v0.6.65**
 
 [完整教程](TUTORIAL.md) · [心路与踩坑](JOURNEY.md) · [补丁](patches/README.md) · [报告](reports/README.md) · [更新日志](CHANGELOG.md)
 
@@ -41,7 +41,7 @@
 **这条路是原作者们走通的，我们只是复现者+本地修复者，功劳归原作者。**
 
 - **特别感谢 breezeczz（[UniXNU-caihong](https://github.com/breezeczz/UniXNU-caihong)）**：caihong 的 macOS 移植源头——内核、DPU 显示、NativeMetal、UFS、Wi-Fi/蓝牙、音频、版本锁（macOS 27.3 / 26C62、16 KiB 页）。谢谢你把最难的第一步走完。
-- **特别感谢 xin1104（[oneplus-pad-pro-macos](https://github.com/xin1104/oneplus-pad-pro-macos)）**：把源头成果做成能装、能升级、能回滚的安装器（RAM 启动、触控向导、host-usb、事务状态机、双 GPT 备份、无损 upgrade）。本机首装进桌面与 v0.6.60 升级全靠它。谢谢你。
+- **特别感谢 xin1104（[oneplus-pad-pro-macos](https://github.com/xin1104/oneplus-pad-pro-macos)）**：把源头成果做成能装、能升级、能回滚的安装器（RAM 启动、触控向导、host-usb、事务状态机、双 GPT 备份、无损 upgrade）。本机首装进桌面与 v0.6.60→v0.6.65 升级全靠它。谢谢你。
 - **感谢 yzddmr6（[ErhaiStatus](https://github.com/yzddmr6/ErhaiStatus)，BSD）**：状态面板原作者（原为一加平板 2 Pro 项目），我们只做了 OPD2404 适配补丁。
 - **感谢 UniXNU 社区与每一位在 issue、CHANGELOG 里写清症状和修复的人。**
 
@@ -77,6 +77,8 @@
 | 通话守护 musecallguard | 点挂断无响应、听不见，死会话没人收尾 | 20 秒轮询 TCP 全 CLOSE_WAIT 约 60 秒自动优雅重启 | [patches/musecall](patches/musecall/) |
 | 音频 HAL 版本对齐 +6dB | 上游 issue #4 还在修，扬声器+麦克风一起挂 | 查实内核 version 1 vs HAL version 2 握手死循环，一条指令对齐 + 增益补丁，先修通 | [patches/audio](patches/audio/) |
 | 旋屏轴向 90° 修正 | 解锁四向后立着横屏画面横过来 | 实测传感器轴向、补丁守护四向映射改对、键盘钉死 0° | [patches/rotation](patches/rotation/) |
+| 合盖即时息屏 keepawake | Hall 合盖传感器从没启动（上游没给 streaming 兜底），套壳一夜 89%→3% | 环境光骤降判合盖约 3 秒息屏/开盖亮回 + 低电关机保命；内核真修补丁已写待刷 | [patches/keepawake](patches/keepawake/) |
+| 灵动岛/刘海删除 | ADT 产品身份抄带刘海 MacBook，菜单栏中间黑岛、安全区 42.5pt | 三键归 0（几何在 artwork-device-subtype，只改 4 字节），升级带回时预打 | [patches/notch](patches/notch/) |
 
 ## 实机截图（真帧，序列号/IP 已打码）
 
@@ -96,7 +98,7 @@
 
 | 功能 | 上游 | 本机实测 | 补齐后 |
 |---|---|---|---|
-| 进桌面/双系统 | ✅ | ✅ 12-27 21:57，v0.6.60 无损升级 | ✅ |
+| 进桌面/双系统 | ✅ | ✅ 12-27 21:57，12-29 受控升级 v0.6.65（推送工具 3 bug 绕过） | ✅ |
 | 显示 3000×2120@144Hz | ✅ | ✅ 154 模式七档刷新率 | ✅ 锁恒定防闪 |
 | Wi-Fi/蓝牙 | ✅ | ✅ 原厂固件约 66Mbps / 蓝牙 On | ✅ |
 | 音频出声+麦克风 | ⚠️ issue #4 在修 | ❌ 一起挂 | ✅ 本地补丁修通 +6dB |
@@ -107,7 +109,7 @@
 | 三指手势 | 键盘触控板五指 | ❌ 无键盘无触控板设备 | ⚠️ 开关+热角补齐，接键盘可用；屏上三指未做 |
 | 相机/硬编 | ✅ | ✅ 双摄认到、H.264/HEVC 会话成 | ✅（实拍未测） |
 | Xcode 编译 | — | ✅ Swift 真编译输出 | ✅ |
-| 睡眠 | s2idle 声称 | ❌ 整夜挂死 | ⚠️ caffeinate 防睡兜底 |
+| 睡眠/合盖 | 深睡代码进 v0.6.65 但 boot-arg 门禁默认关 | ❌ 整夜挂死；Hall 死合盖一夜 89%→3% | ⚠️ keepawake 合盖约 3 秒息屏+低电关机，整夜实测待补 |
 | iCloud/SMB/防火墙 | 声称可登 | ❌ 未登录/未开 | 待机主登录/点头 |
 | USB/DP/笔/蓝牙耳机 | 声称 | ⚠️ 缺外设未实测 | 接上逐项测 |
 | AirDrop/OTA/FileVault/Rosetta/截屏/swap | 不支持 | ❌ | ❌ 如实 |
@@ -138,10 +140,10 @@
 
 | 路径 | 内容 |
 |---|---|
-| [TUTORIAL.md](TUTORIAL.md) | 完整可复现教程（含第 14 节今日修复） |
+| [TUTORIAL.md](TUTORIAL.md) | 完整可复现教程（含第 14 节本地修复、第 15 节合盖耗电与升级踩坑） |
 | [JOURNEY.md](JOURNEY.md) | 心路历程阶段 0–7 + 20 条踩坑 + 止损红线 |
 | [patches/](patches/README.md) | 全部本地补丁/源码/脚本/plist/profile（只发 diff 与脚本，不发上游二进制） |
-| [reports/](reports/README.md) | 核查与修复报告脱敏版 14 篇 |
+| [reports/](reports/README.md) | 核查与修复报告脱敏版 17 篇 |
 | [screenshots/](screenshots/) | 实机真帧（SVG 内嵌，序列号/IP 打码） |
 | [CHANGELOG.md](CHANGELOG.md) | 更新日志，持续更新 |
 | [LICENSE](LICENSE) / [NOTICE.md](NOTICE.md) | 自有 MIT；上游许可证边界 |
@@ -167,11 +169,12 @@
 
 - [ ] 微信组词两步（辅助功能授权+切微信拼音，授权后真按键优先）；屏幕键盘深色/长按/翻页钮/密码框数字机主亲手点验
 - [ ] 屏上三指滑动翻译（需屏上抓原始报告开发）
-- [ ] 系统睡眠根治（现 caffeinate 兜底、屏幕常亮）
+- [ ] 系统睡眠根治 + Hall 内核补丁刷入验通（现 keepawake 环境光判合盖息屏绕过，整夜拔电实测待补；深睡 boot-arg 未开）
+- [ ] 用户态组件升级（push 只换引导载荷，用户态仍 v0.6.60 一套；pad-update tomllib 待上游修）
 - [ ] iCloud 登录实测、SMB/防火墙开启
 - [ ] USB-C OTG/DP 双屏、笔压感、蓝牙耳机、相机实拍（缺外设）
 - [ ] 四面黑边、截屏驱动、swap=0、自动亮度/夜览恢复
-- [ ] 上游跟进：xin1104 新版、音频 #4 官方修法对照、ErhaiStatus profile 投稿上游
+- [ ] 上游跟进：xin1104 下一版（含触控唤醒加速、合盖唤醒冻结/掉帧修复）、push-macos 三 bug 报 issue、ErhaiStatus profile 投稿上游
 
 ## 红线与声明
 

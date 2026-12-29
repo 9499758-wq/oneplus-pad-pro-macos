@@ -16,3 +16,6 @@
 - [keyboard-touchkeyboard.md](keyboard-touchkeyboard.md) — 屏幕键盘修通全记录（降级上字/拼音整句/删除/双击/密码框/皮肤/9 项 bug，2026-12-28）
 - [menubar-duplicate-fix.md](menubar-duplicate-fix.md) — 顶部两个v0660查修-20261228-1513.md
 - [upstream-check.md](upstream-check.md) — 上游更新核查-20261228-1507.md
+- [notch-fix.md](notch-fix.md) — 灵动岛解决-20261228-2228.md（ADT 三键归 0）
+- [standby-cover-drain-hall.md](standby-cover-drain-hall.md) — 待机耗死+合盖传感器死+锁屏黑（2026-12-29，keepawake v5）
+- [upgrade-v0665-push-pitfalls.md](upgrade-v0665-push-pitfalls.md) — 升级 v0.6.60→v0.6.65 踩坑（push-macos 三 bug/刘海预打/用户态没升）

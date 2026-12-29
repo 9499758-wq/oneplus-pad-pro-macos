@@ -48,3 +48,12 @@
 
 ## audio/ 补充
 - `README-audio.md`：版本对齐与 +6dB 修法、验通、教训（不发驱动二进制）。
+
+## keepawake/ — 合盖即时息屏 + 防待机耗死（2026-12-29）
+
+- `panda-keepawake.sh`（v5）+ [README](keepawake/README.md)：Hall 合盖传感器从没启动（`ev=0 st=0`）致套壳一夜 89%→3%；环境光骤降判合盖约 3 秒息屏、开盖亮回，电池 5 分钟只作兜底，低电关机保命；配合 `askForPassword=0` 防息屏锁屏黑。自测 27 项全过，亲手合盖+整夜实测待补。回滚：bootout 删 plist（裸 caffeinate 会复现耗电）。
+- `hall-sensor-fix.patch`：内核真修（Hall streaming 兜底+SEE 事件判合盖+GPIO66 上拉），给上游 PadSensors.cpp，未刷入，验通标准见补丁头。
+
+## notch/ — 灵动岛/刘海删除（2026-12-28 晚修通）
+
+- `patch_notch_all.py` + [README](notch/README.md)：ADT 三键（partially-occluded / round-cornered / artwork-device-subtype）归 0，只改 4 字节，safeTop 42.5→0。只改前两键无效实测，几何在 subtype。上游升级覆盖 ADT 后重跑（v0.6.65 已实证带回、预打有效）。回滚：备份 ADT 拷回重启。

@@ -193,3 +193,7 @@
 再次特别感谢 breezeczz、xin1104、yzddmr6 与 UniXNU 社区。没有原作者的开源与连夜迭代，就没有这台平板上的 macOS 桌面。后来者请先 Star 上游、读上游文档，再照本仓教程动手；复现成功记得回上游 issue 报实测，让下一位少摔一次。
 
 署名：老何 · 胖熊猫（Muse）带队查、修、验；机主现场拍板与目视确认。全程开源，持续更新。
+
+## 2026-12-30 更新：混合包解法 + 上游 PR
+
+上游 v0.6.66/0.6.67 黑屏/卡回归（#40/#41）已用混合包绕过：**v0.6.65 内核/引导 + v0.6.67 用户态**，本地 HTTP 伺服混合 release + `--release-base` 防官方清单覆盖，ADT 清零 + post-upgrade 恢复脚本，机主亲手确认桌面/Dock/软键盘/黑岛全好。改密/Type-C 等上游修内核组。方法全文 `reports/hybrid-v0665-kernel-v0667-userland.md`，恢复脚本 `patches/post-upgrade-restore.sh`，串口修复补丁 `patches/usb-transport-macos-fix.patch`（已提上游 PR #45，issue #44）。

@@ -1,0 +1,1 @@
+aks-off variant clean reinstall v0.6.68 2026-12-30: identity group off, Android kept, dry-run 11 steps, 18/18 SHA verified, install completed. Desktop/WiFi/restore verification pending owner visual. More intro mjai.eu.cc

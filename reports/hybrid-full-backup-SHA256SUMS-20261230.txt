@@ -1,0 +1,12 @@
+912e02450955922b13c6b8ca3e8d07b764f3d1b68fe4ea18829c00d4de714254  ./MANIFEST.md
+7e6fb2fed1fa28ae957adf2cead7ab67a90fc0728f78e89894278b8d7a08a334  ./drivers-backup-20261230-full.tgz
+52bdac3b7fd2ed521dbcbe8b42b3a9f4396e05ea93996483aa93b311a4f5f2b5  ./scripts/build_hybrid_rollback.py
+a64c4479cf4b3572799015fae6ee2029d125f00ce9be936ed3b2a69c07eca8cb  ./serve/v0.6.65/PREBUILT-SHA256SUMS
+759db9cdb97bddb68b6d9744fbcdde92c5d51abd6dc5fec29883c42737ea64c3  ./serve/v0.6.65/caihong-prebuilt-boot.tar.zst
+5b53eec0846b4642cf2deb90910f4e358b21948d65d3ef4e5db31c6cad670b99  ./serve/v0.6.65/caihong-prebuilt-host-tools.tar.zst
+c0ce8d9a608d1f185289e9341483794878c7f04039e4fb6f1dec9372147a6ecb  ./serve/v0.6.65/caihong-prebuilt-kernel.tar.zst
+a2758c6188a2e39e1b77456c00621a6939179c906ef9275510abddc1c2f381ab  ./serve/v0.6.65/caihong-prebuilt-userland.tar.zst
+bb7d2da668dd52905761aafe7df4886aad3278882beaf639d5c2197d2a380200  ./serve/v0.6.65/installer.img
+f214476a2804d2d643ef21bf4945f06d0ef144594f65220c89da166ccbb1ac37  ./serve/v0.6.65/prebuilt-manifest.json
+11f45f636f8a48502d65fb33ae9d70db798cba174536e1ae30d5478a9217be5c  ./tablet-snapshot/guards.tgz
+de751ed4869efa3866d4cd6e37d1916da1896102609af22e9ace09cb83e712c6  ./tablet-snapshot/snapshot.txt

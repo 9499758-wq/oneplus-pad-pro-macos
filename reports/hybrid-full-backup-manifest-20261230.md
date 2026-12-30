@@ -1,0 +1,11 @@
+# 混合包完整备份 2026-12-30
+- 版本: v0.6.65 内核/引导/installer + v0.6.67 用户态(键盘裂段缩小补丁), 黑岛 ADT 三键 0
+- serve/v0.6.65: 混合包发布件 7 件(boot/host-tools/kernel/userland/installer/manifest/PREBUILT-SHA256SUMS)
+- scripts/build_hybrid_rollback.py: 混合包构建脚本
+- drivers-backup-20261230-full.tgz: 驱动守护优化软件全包 103 件
+- tablet-snapshot/: 守护 plist+脚本 tar, 优化/软件/Dock/关停清单快照
+- 优化: 后台关停 40 项, 动画关, 菜单栏透明保留(reduceTransparency=0), 自动更新关, Spotlight Data 关
+- 软件: Chrome 159 / DeepSeek 0.1.32 / Muse 20.1 / 0dcloud 2.0.30 / Tailscale 1.106.7 / Launchpad 1.0.2
+- 天气组件固定昆明, 蓝牙键盘 HID 已连
+- 恢复: 本地 HTTP 伺服 serve + bootstrap --release-base, dry-run 保安卓, 老何同意后刷; 刷后 restore-all.sh
+- 以后只拆包升级, 不整包升

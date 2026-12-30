@@ -1,3 +1,23 @@
+> [!WARNING]
+> ## ⚠️ 先别急着升级：一加平板 Pro 不要升级那么快，问题多（2026-12-30 置顶）
+>
+> **推荐版（本机实测全功能好状态）：混合包 = v0.6.65 内核/引导 + v0.6.67 用户态（键盘变体）。** 桌面、Dock、屏幕键盘、灵动岛删除、音频、旋屏、温控等全功能正常，机主亲手确认。方法见文末「2026-12-30 更新：混合包解法 + 上游 PR」与 `reports/hybrid-v0665-kernel-v0667-userland.md`。
+>
+> **v0.6.68 先不要升，bug 清单（本机实测 + 上游跟踪）：**
+>
+> - **干净装重启循环**：全新安装后反复重启，进不了桌面。
+> - **改密码失败（错误码 -14483）**：bootargs 无 aks-keybag / aks-data-identity，旧 Data 身份兼容未修。
+> - **桌面小组件异常**：ClassC 判空 / 渲染透明（glass/vibrancy 背景在 Adreno 750 上缺失）。
+> - **Apple 账号登录异常**。
+> - **蓝牙连上又掉**：蓝牙键盘显示连上又变未连接、无 HID，删配对记录重启才恢复。
+> - **疑似同源根因：aks 身份问题**——改密、Apple 登录、小组件等问题疑与 aks 身份/密钥袋未兼容同源，等上游修 aks 再升。
+>
+> 上游跟踪（xin1104/oneplus-pad-pro-macos）：[#54 v0.6.68 bug 汇总](https://github.com/xin1104/oneplus-pad-pro-macos/issues/54) · [#50 改密仍不可用](https://github.com/xin1104/oneplus-pad-pro-macos/issues/50) · [#52 蓝牙连上又未连接](https://github.com/xin1104/oneplus-pad-pro-macos/issues/52) · [#53 小组件透明](https://github.com/xin1104/oneplus-pad-pro-macos/issues/53)
+>
+> **升级前务必先备份驱动与软件**（现有能用的驱动、补丁、应用与数据都先备份好，能回滚再动手）；**等上游修好 aks 身份兼容、68 的问题清单清掉之后再升级**，不要追新。已经在混合包好状态的，就先停在混合包。
+>
+> 更多介绍见 [mjai.eu.cc](https://mjai.eu.cc)。
+
 <div align="center">
 
 # 一加平板 Pro（OPD2404）原生 macOS
@@ -7,9 +27,9 @@
 ![机型](https://img.shields.io/badge/机型-OnePlus_Pad_Pro_OPD2404-blue)
 ![芯片](https://img.shields.io/badge/芯片-Snapdragon_8_Gen_3_(SM8650)-red)
 ![macOS](https://img.shields.io/badge/macOS-27.3_(26C62)-black)
-![上游](https://img.shields.io/badge/上游-xin1104_v0.6.65-green)
+![上游](https://img.shields.io/badge/推荐-混合包65内核+67用户态-green)
 ![开源](https://img.shields.io/badge/全程开源-不做保留-orange)
-![更新](https://img.shields.io/badge/持续更新-2026--12--29-brightgreen)
+![更新](https://img.shields.io/badge/持续更新-2026--12--30-brightgreen)
 
 **2026-12-27 21:57 进桌面 · 12-28 逐项修复音频/旋屏/发热/亮度/通话/状态面板/屏幕键盘/灵动岛 · 12-29 合盖耗电根因查实 + 受控升级 v0.6.65 · 12-29 下午全功能核查+菜单栏/托盘卡死修复**
 

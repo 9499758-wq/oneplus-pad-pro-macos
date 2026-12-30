@@ -1,0 +1,45 @@
+# Native menu-bar WiFi/Battery icons: driver-side fix spec (2026-12-29)
+# Device: OPD2404, macOS 27.3 (26C62), v0.6.65 payload + v0.6.60 userland
+# Symptom: WiFi=18 Battery=18 (ByHost com.apple.controlcenter), NSStatusItem
+#   Visible WiFi/Battery=1, yet MenuBarAgent trailingItemCount stays 4 and
+#   no native WiFi/Battery status item is created. Toggling 8->18, restarting
+#   ControlCenter/MenuBarAgent/SystemUIServer, deleting the ChronoControls
+#   config: all no change (verified on device 16:11-16:14).
+#
+# Measured driver data (device, 2026-12-29 16:11):
+#   CoreWLAN en0: power=true rssi=-26 tx=1921 channel=44 mode=station
+#     security=4, but ssid=nil bssid=nil country=nil
+#   networksetup -getairportnetwork en0: "not associated" (link is up, DHCP ok)
+#   ShengWifiInterface: IOInterfaceType=6 (Ethernet), IO80211InterfaceRole=
+#     Infrastructure, no IO80211Interface class instance in registry
+#   CaihongBattery: IOPMPowerSource, properties complete; IOPowerSources
+#     returns InternalBattery-0 80% AC present; ioreg -c AppleSmartBattery
+#     is empty (only AppleSmartBatteryPack child exists)
+#
+# Fix 1 (WiFi, UniXNU-sheng ShengWifiInterface / sheng_wifi_net_start):
+#   - Report IFT_IEEE80211 (71) via setInterfaceType(71), not Ethernet (6).
+#   - Answer IO80211 ioctls for association: SSID, BSSID, country code, so
+#     CoreWLAN ssid()/bssid()/countryCode() and airportd association state
+#     match the live link (rssi/channel/tx already correct).
+#   - Register/match as IO80211Interface so ControlCenter WiFi module's
+#     interface check passes.
+#
+# Fix 2 (Battery, package/PadBattery.cpp):
+#   - CaihongBattery already subclasses IOPMPowerSource with full property
+#     set; the missing piece is the AppleSmartBattery class identity that
+#     ControlCenter's battery module matches on. Rename the power-source
+#     class to AppleSmartBattery (keep AppleSmartBatteryPack child), or
+#     register an AppleSmartBattery alias service mirroring the same
+#     properties, after checking for metaclass collision with the system
+#     AppleSmartBattery registration in this kernel build.
+#
+# Verification after flashing a payload with both fixes:
+#   ioreg -c AppleSmartBattery non-empty; CoreWLAN ssid non-nil;
+#   networksetup -getairportnetwork en0 shows the SSID;
+#   MenuBarAgent trailingItemCount 4 -> 6; native WiFi fan + battery %
+#   visible in menu bar (owner visual confirm, screenshot driver absent).
+#
+# Status: NOT flashed. Kernel payload rebuild/flash is a flashing-level
+# action; patch prepared, awaiting controlled flash window / upstream.
+# Userland native config is exhausted and correct; no custom status app
+# is installed (PadWiFiBattery deleted 16:04-16:10, verified no residue).

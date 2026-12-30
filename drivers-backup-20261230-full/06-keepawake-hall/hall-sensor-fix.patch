@@ -1,0 +1,53 @@
+# Hall (bu52053nvx) never starts on OPD2404: SEE st=0 ev=0 every boot,
+# GPIO66 raw=1 chg=0 even with cover closed all night (89%->3%, 2026-12-29).
+# Root cause: on-change subscription (SNS_STD_ON_CHANGE_CFG 514, empty
+# payload) does not start this sensor -- ALS had the identical failure and
+# PadSensors.cpp already carries a streaming fallback for ALS only.
+# Hall never got the fallback, so the SEE driver/rail never powers up and
+# the open-drain GPIO output stays pulled high forever.
+# Fix: (1) same streaming fallback for Hall, (2) treat SEE hall events as
+# clamshell transitions too, (3) configure GPIO66 pin (func0 input,
+# pull-up) instead of inheriting bootloader cfg=0x1 (pull-down).
+# Apply to package/PadSensors.cpp, rebuild kernel payload, verify:
+#   sysctl hw.opd2404_sensors_status -> hall_see ev>0 st=3,
+#   cover close -> hall_gpio66 raw=0 closed=1 chg>=1, display off;
+#   cover open  -> raw=1 closed=0, display on.
+--- a/package/PadSensors.cpp
++++ b/package/PadSensors.cpp
+@@ subscribeSensor: hall streaming rate is low (on-change by nature)
+-        const uint32_t rateBits = (idx == kSensAls) ? 0x40000000u : 0x40a00000u;
++        const uint32_t rateBits = (idx == kSensAls) ? 0x40000000u
++                                : (idx == kSensHall) ? 0x40000000u : 0x40a00000u;
+@@ decodeStdSensorEvent: SEE hall event drives clamshell like GPIO does
+     if (cnt) {
+         s.dataCount = cnt;
+         s.events++;
+         s.lastMs = nowMs();
++        if (idx == kSensHall) {
++            // bu52053 reports 1.0 = magnet near (closed), 0.0 = open.
++            const bool closed = s.valMilli[0] >= 500;
++            if ((closed ? 1u : 0u) != gSens.hallClosed) {
++                gSens.hallClosed = closed ? 1u : 0u;
++                gSens.hallChanges++;
++                publishClamshell(closed);
++                if (__atomic_load_n(&gSens.hallSleepEnabled, __ATOMIC_ACQUIRE) &&
++                    opd2404_display_sleep_request) {
++                    opd2404_display_sleep_request(closed);
++                }
++            }
++        }
+@@ initHallGpio: configure the pin, do not inherit bootloader state
+     gSens.hallVa = static_cast<uintptr_t>(gSens.hallMap->getVirtualAddress());
++    // func=0 (GPIO), pull=3 (pull-up for open-drain active-low output),
++    // drv=0, oe=0 (input). Bootloader leaves cfg=0x1 (pull-down).
++    *reinterpret_cast<volatile uint32_t *>(gSens.hallVa + 0x00u) = 3u;
+     gSens.hallCfg = *reinterpret_cast<volatile uint32_t *>(gSens.hallVa + 0x00u);
+@@ sensorsThread triedAltMsgId block: hall gets the ALS streaming fallback
+                     if (gSens.sens[kSensAls].hasSuid && !gSens.sens[kSensAls].events && !gSens.sens[kSensAls].subFallback) {
+                         gSens.sens[kSensAls].subFallback = true;
+                         subscribeSensor(kSensAls, true);
+                     }
++                    if (gSens.sens[kSensHall].hasSuid && !gSens.sens[kSensHall].events && !gSens.sens[kSensHall].subFallback) {
++                        gSens.sens[kSensHall].subFallback = true;
++                        subscribeSensor(kSensHall, true);
++                    }

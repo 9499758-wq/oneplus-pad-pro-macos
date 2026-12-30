@@ -1,0 +1,410 @@
+diff --git a/resources/en.lproj/Localizable.strings b/resources/en.lproj/Localizable.strings
+index d3374e4..0d4e7ac 100644
+--- a/resources/en.lproj/Localizable.strings
++++ b/resources/en.lproj/Localizable.strings
+@@ -7,6 +7,7 @@
+ "panel.cpu.title" = "CPU";
+ "panel.cpu.userSys" = "User %d%% · Sys %d%%";
+ "panel.cpu.kv.load" = "Load";
++"panel.cpu.kv.temp" = "Temp";
+ "panel.cpu.kv.split" = "Split";
+ 
+ "panel.mem.title" = "Memory";
+diff --git a/resources/zh-Hans.lproj/Localizable.strings b/resources/zh-Hans.lproj/Localizable.strings
+index ee724e7..4cb596f 100644
+--- a/resources/zh-Hans.lproj/Localizable.strings
++++ b/resources/zh-Hans.lproj/Localizable.strings
+@@ -7,6 +7,7 @@
+ "panel.cpu.title" = "处理器";
+ "panel.cpu.userSys" = "用户 %d%% · 系统 %d%%";
+ "panel.cpu.kv.load" = "负载";
++"panel.cpu.kv.temp" = "温度";
+ "panel.cpu.kv.split" = "占比";
+ 
+ "panel.mem.title" = "内存";
+diff --git a/resources/zh-Hant.lproj/Localizable.strings b/resources/zh-Hant.lproj/Localizable.strings
+index 6088cc1..f3b2a28 100644
+--- a/resources/zh-Hant.lproj/Localizable.strings
++++ b/resources/zh-Hant.lproj/Localizable.strings
+@@ -7,6 +7,7 @@
+ "panel.cpu.title" = "處理器";
+ "panel.cpu.userSys" = "使用者 %d%% · 系統 %d%%";
+ "panel.cpu.kv.load" = "負載";
++"panel.cpu.kv.temp" = "溫度";
+ "panel.cpu.kv.split" = "比例";
+ 
+ "panel.mem.title" = "記憶體";
+diff --git a/src/BootSwitch.m b/src/BootSwitch.m
+index 2dd8a49..c993edf 100644
+--- a/src/BootSwitch.m
++++ b/src/BootSwitch.m
+@@ -3,8 +3,13 @@
+ #import "StatusFormat.h"
+ #include <ApplicationServices/ApplicationServices.h>
+ #include <CoreServices/CoreServices.h>
++#include <sys/sysctl.h>
++#include <sys/socket.h>
++#include <sys/un.h>
++#include <unistd.h>
+ 
+ NSArray<ErhaiBootTarget *> *ErhaiBootTargetsPresent(ErhaiBootSwitchSpec *spec) {
++    if (spec.sysctlName) return spec.targets;
+     io_service_t svc = spec.service.service;
+     if (!svc) return @[];
+     NSMutableArray *present = [NSMutableArray array];
+@@ -15,6 +20,13 @@ NSArray<ErhaiBootTarget *> *ErhaiBootTargetsPresent(ErhaiBootSwitchSpec *spec) {
+ }
+ 
+ NSString *ErhaiBootPending(ErhaiBootSwitchSpec *spec) {
++    if (spec.sysctlName) {
++        char name[64] = {0};
++        size_t length = sizeof(name);
++        if (sysctlbyname(spec.sysctlName.UTF8String, name, &length, NULL, 0) != 0) return nil;
++        NSString *pending = [NSString stringWithUTF8String:name];
++        return pending.length > 0 && ![pending isEqualToString:spec.cancelValue] ? pending : nil;
++    }
+     return ErhaiRegString(ErhaiRegProperty(spec.service.service, spec.pendingKey));
+ }
+ 
+@@ -36,6 +48,35 @@ static OSStatus sendLoginWindowRestart(void) {
+ }
+ 
+ BOOL ErhaiBootRequest(ErhaiBootSwitchSpec *spec, NSString *value, BOOL restart, NSString **error) {
++    if (spec.sysctlName) {
++        // The sysctl is admin-only; the platform's root boot-switch daemon takes
++        // "restart <target>" / "set-next <target>" on its socket and restarts itself.
++        int fd = socket(AF_UNIX, SOCK_STREAM, 0);
++        struct sockaddr_un addr = { .sun_family = AF_UNIX };
++        strlcpy(addr.sun_path, "/private/var/run/opd2404-boot.sock", sizeof(addr.sun_path));
++        if (fd >= 0 && connect(fd, (struct sockaddr *)&addr, sizeof(addr)) == 0) {
++            NSString *command = [NSString stringWithFormat:@"%@ %@\n", restart ? @"restart" : @"set-next", value];
++            const char *bytes = command.UTF8String;
++            BOOL sent = write(fd, bytes, strlen(bytes)) == (ssize_t)strlen(bytes);
++            char reply[64] = {0};
++            ssize_t n = sent ? read(fd, reply, sizeof(reply) - 1) : -1;
++            close(fd);
++            if (n > 0 && strncmp(reply, "OK", 2) == 0) return YES;
++            if (error) *error = [NSString stringWithFormat:L(@"switch.error.rejected"), errno];
++            return NO;
++        }
++        if (fd >= 0) close(fd);
++        if (sysctlbyname(spec.sysctlName.UTF8String, NULL, NULL, (void *)value.UTF8String, value.length) != 0) {
++            if (error) *error = [NSString stringWithFormat:L(@"switch.error.rejected"), errno];
++            return NO;
++        }
++        OSStatus err = restart ? sendLoginWindowRestart() : noErr;
++        if (err != noErr) {
++            if (error) *error = [NSString stringWithFormat:L(@"switch.error.restart"), (int)err];
++            return NO;
++        }
++        return YES;
++    }
+     io_service_t svc = spec.service.service;
+     if (!svc) {
+         if (error) *error = [NSString stringWithFormat:L(@"switch.error.unavailable"), spec.service.className];
+diff --git a/src/Controls.m b/src/Controls.m
+index cbb5def..fc49619 100644
+--- a/src/Controls.m
++++ b/src/Controls.m
+@@ -6,6 +6,7 @@
+ #include <IOKit/IOMessage.h>
+ #include <IOKit/pwr_mgt/IOPMLib.h>
+ #include <notify.h>
++#include <sys/sysctl.h>
+ #include <stdatomic.h>
+ 
+ // Exported by CoreGraphics and IOKit without a header; Scroll Reverser and LinearMouse use the same calls.
+@@ -197,6 +198,78 @@ static void serviceMessage(void *control, io_service_t service, natural_t type,
+ 
+ @end
+ 
++#pragma mark - Sysctl level
++
++// An integer sysctl holds the level itself (the OPD2404 torch percent, 0 for off); writing it requests a level.
++@interface ErhaiSysctlLevelControl : ErhaiControl
++@end
++
++@implementation ErhaiSysctlLevelControl {
++    ErhaiControlSpec *_spec;
++    ErhaiPrefStore *_store;
++}
++
++- (instancetype)initWithSpec:(ErhaiControlSpec *)spec store:(ErhaiPrefStore *)store {
++    self = [super init];
++    if (!self) return nil;
++    _spec = spec;
++    _store = store;
++    self.identifier = spec.identifier;
++    self.label = spec.label;
++    self.symbol = spec.symbol;
++    return self;
++}
++
++- (NSArray<NSNumber *> *)levels {
++    return _spec.levels;
++}
++
++- (NSInteger)level {
++    int value = 0;
++    size_t size = sizeof(value);
++    return sysctlbyname(_spec.sysctlName.UTF8String, &value, &size, NULL, 0) == 0 ? value : 0;
++}
++
++- (ErhaiControlState)state {
++    return self.level > 0 ? ErhaiControlOn : ErhaiControlOff;
++}
++
++- (void)refresh {
++    [self changed];
++}
++
++- (void)request:(NSInteger)level {
++    int value = (int)level;
++    if (sysctlbyname(_spec.sysctlName.UTF8String, NULL, NULL, &value, sizeof(value)) != 0) {
++        // Admin-only sysctl (the OPD2404 torch): same authorized-helper route PadCompanion uses.
++        NSString *shell = level > 0
++            ? [NSString stringWithFormat:@"/private/var/ngpu/bin/pad-torch on %ld", (long)level]
++            : @"/private/var/ngpu/bin/pad-torch off";
++        NSString *script = [NSString stringWithFormat:@"do shell script \"%@\" with administrator privileges", shell];
++        dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
++            NSTask *task = [[NSTask alloc] init];
++            task.executableURL = [NSURL fileURLWithPath:@"/usr/bin/osascript"];
++            task.arguments = @[@"-e", script];
++            if ([task launchAndReturnError:nil]) [task waitUntilExit];
++            dispatch_async(dispatch_get_main_queue(), ^{ [self changed]; });
++        });
++    }
++    [self changed];
++}
++
++- (void)toggle {
++    NSInteger last = [_store levelOfControl:_spec.identifier];
++    if (self.level > 0) [self request:0];
++    else [self request:[_spec.levels containsObject:@(last)] ? last : _spec.levels.lastObject.integerValue];
++}
++
++- (void)turnOnAtLevel:(NSInteger)level {
++    [_store setLevel:level ofControl:_spec.identifier];
++    [self request:level];
++}
++
++@end
++
+ #pragma mark - Keep awake
+ 
+ @interface ErhaiKeepAwakeControl : ErhaiControl
+@@ -442,7 +515,8 @@ static NSString *const kTrustChanged = @"com.apple.accessibility.api";
+ NSArray<ErhaiControl *> *ErhaiMakeControls(ErhaiProfile *profile, ErhaiPrefStore *store) {
+     NSMutableArray<ErhaiControl *> *controls = [NSMutableArray array];
+     for (ErhaiControlSpec *spec in profile.controls) {
+-        [controls addObject:spec.levels.count > 0 ? [[ErhaiLevelControl alloc] initWithSpec:spec store:store]
++        [controls addObject:spec.sysctlName ? [[ErhaiSysctlLevelControl alloc] initWithSpec:spec store:store]
++                            : spec.levels.count > 0 ? [[ErhaiLevelControl alloc] initWithSpec:spec store:store]
+                                                  : [[ErhaiPreferenceControl alloc] initWithSpec:spec]];
+     }
+     [controls addObject:[[ErhaiKeepAwakeControl alloc] init]];
+diff --git a/src/Profile.h b/src/Profile.h
+index e3fad87..60e8039 100644
+--- a/src/Profile.h
++++ b/src/Profile.h
+@@ -37,6 +37,8 @@ typedef NS_ENUM(NSInteger, ErhaiNetLinkKind) {
+ @property (nonatomic, readonly, copy) NSString *setKey;
+ @property (nonatomic, readonly, copy) NSString *levelKey;
+ @property (nonatomic, readonly, copy) NSArray<NSNumber *> *levels;
++// sysctl-level: an integer sysctl holding the level, 0 for off.
++@property (nonatomic, readonly, copy, nullable) NSString *sysctlName;
+ @end
+ 
+ @interface ErhaiBootTarget : NSObject
+@@ -52,6 +54,8 @@ typedef NS_ENUM(NSInteger, ErhaiNetLinkKind) {
+ 
+ @interface ErhaiBootSwitchSpec : NSObject
+ @property (nonatomic, readonly) ErhaiService *service;
++// Or a string sysctl holding the next-boot target, instead of the IOKit mailbox.
++@property (nonatomic, readonly, copy, nullable) NSString *sysctlName;
+ @property (nonatomic, readonly, copy) NSString *requestKey;
+ @property (nonatomic, readonly, copy) NSString *pendingKey;
+ @property (nonatomic, readonly, copy) NSString *cancelValue;
+diff --git a/src/Profile.m b/src/Profile.m
+index a7ed47b..ce2b464 100644
+--- a/src/Profile.m
++++ b/src/Profile.m
+@@ -204,6 +204,7 @@ typedef NS_ENUM(uint8_t, ErhaiSourceKind) {
+ @property (nonatomic) ErhaiService *service;
+ @property (nonatomic, copy) NSString *setKey, *levelKey;
+ @property (nonatomic, copy) NSArray<NSNumber *> *levels;
++@property (nonatomic, copy, nullable) NSString *sysctlName;
+ @end
+ 
+ @implementation ErhaiControlSpec
+@@ -232,6 +233,18 @@ typedef NS_ENUM(uint8_t, ErhaiSourceKind) {
+     return self.levels.count > 0;
+ }
+ 
++- (BOOL)readSysctlLevel:(NSDictionary *)c {
++    self.sysctlName = stringValue(c[@"sysctl"]);
++    if (!self.sysctlName || ![c[@"levels"] isKindOfClass:[NSArray class]]) return NO;
++    NSInteger previous = 0;
++    for (id level in c[@"levels"]) {
++        if (![level isKindOfClass:[NSNumber class]] || [level integerValue] <= previous) return NO;
++        previous = [level integerValue];
++    }
++    self.levels = c[@"levels"];
++    return self.levels.count > 0;
++}
++
+ @end
+ 
+ @interface ErhaiBootTarget ()
+@@ -247,6 +260,7 @@ typedef NS_ENUM(uint8_t, ErhaiSourceKind) {
+ 
+ @interface ErhaiBootSwitchSpec ()
+ @property (nonatomic) ErhaiService *service;
++@property (nonatomic, copy, nullable) NSString *sysctlName;
+ @property (nonatomic, copy) NSString *requestKey, *pendingKey, *cancelValue;
+ @property (nonatomic, copy) NSArray<ErhaiBootTarget *> *targets;
+ @end
+@@ -362,9 +376,12 @@ static NSArray<NSString *> *profileCandidates(void) {
+         } else if ([c[@"kind"] isEqual:@"iokit-level"]) {
+             warnUnknown(c, [known arrayByAddingObjectsFromArray:@[@"iokit", @"set", @"level", @"levels"]], @"a control");
+             complete = [spec readLevel:c services:services];
++        } else if ([c[@"kind"] isEqual:@"sysctl-level"]) {
++            warnUnknown(c, [known arrayByAddingObjectsFromArray:@[@"sysctl", @"levels"]], @"a control");
++            complete = [spec readSysctlLevel:c];
+         }
+         if (!complete || !spec.identifier || !spec.label) {
+-            os_log(profileLog(), "ignoring control %{public}@: not a complete preference-toggle or iokit-level",
++            os_log(profileLog(), "ignoring control %{public}@: not a complete preference-toggle, iokit-level or sysctl-level",
+                    spec.identifier ?: @"?");
+             continue;
+         }
+@@ -374,7 +391,7 @@ static NSArray<NSString *> *profileCandidates(void) {
+ 
+     NSDictionary *boot = [root[@"boot_switch"] isKindOfClass:[NSDictionary class]] ? root[@"boot_switch"] : nil;
+     if (boot) {
+-        warnUnknown(boot, @[@"iokit", @"request", @"pending", @"cancel_value", @"targets"], @"boot_switch");
++        warnUnknown(boot, @[@"iokit", @"request", @"pending", @"cancel_value", @"sysctl", @"targets"], @"boot_switch");
+         NSMutableArray *targets = [NSMutableArray array];
+         for (NSDictionary *t in [boot[@"targets"] isKindOfClass:[NSArray class]] ? boot[@"targets"] : @[]) {
+             if (![t isKindOfClass:[NSDictionary class]] || !stringValue(t[@"id"])) continue;
+@@ -391,17 +408,21 @@ static NSArray<NSString *> *profileCandidates(void) {
+         NSString *cls = stringValue(boot[@"iokit"]);
+         NSString *request = stringValue(boot[@"request"]);
+         NSString *pending = stringValue(boot[@"pending"]);
+-        NSString *cancel = stringValue(boot[@"cancel_value"]);
+-        if (cls && request && pending && cancel && targets.count > 0) {
++        NSString *cancel = stringValue(boot[@"cancel_value"]) ?: @"none";
++        NSString *sysctlName = stringValue(boot[@"sysctl"]);
++        if (targets.count > 0 && (sysctlName || (cls && request && pending))) {
+             ErhaiBootSwitchSpec *spec = [[ErhaiBootSwitchSpec alloc] init];
+-            spec.service = services[cls] ?: [[ErhaiService alloc] initWithClass:cls];
+-            spec.requestKey = request;
+-            spec.pendingKey = pending;
++            if (cls) {
++                spec.service = services[cls] ?: [[ErhaiService alloc] initWithClass:cls];
++                spec.requestKey = request;
++                spec.pendingKey = pending;
++            }
++            spec.sysctlName = sysctlName;
+             spec.cancelValue = cancel;
+             spec.targets = [targets copy];
+             _bootSwitch = spec;
+         } else {
+-            os_log(profileLog(), "ignoring boot_switch: it needs iokit, request, pending, cancel_value and targets");
++            os_log(profileLog(), "ignoring boot_switch: it needs sysctl or iokit/request/pending, and targets");
+         }
+     }
+ 
+diff --git a/src/StatusPopoverView.m b/src/StatusPopoverView.m
+index 6b9b18f..af0dff6 100644
+--- a/src/StatusPopoverView.m
++++ b/src/StatusPopoverView.m
+@@ -1035,6 +1035,7 @@ static const ErhaiFlagBox kPanelBoxes[] = {
+     ErhaiDetailList *_cpuDetail;
+     NSTextField *_cpuLoadRow;
+     NSTextField *_cpuSplitRow;
++    NSTextField *_cpuTempRow;
+     NSTextField *_cpuClusterRow[kErhaiMaxClusters];
+ 
+     ErhaiBentoCardView *_memCard;
+@@ -1298,6 +1299,7 @@ static NSTextField *addLabel(NSView *parent, NSFont *font, NSColor *color, NSTex
+     _cpuDetail = [[ErhaiDetailList alloc] initWithFontSize:10.0];
+     _cpuLoadRow = [_cpuDetail addRow:L(@"panel.cpu.kv.load")];
+     _cpuSplitRow = [_cpuDetail addRow:L(@"panel.cpu.kv.split")];
++    _cpuTempRow = [_cpuDetail addRow:L(@"panel.cpu.kv.temp")];
+     for (unsigned i = 0; i < kErhaiMaxClusters; ++i) _cpuClusterRow[i] = [_cpuDetail addRow:[self clusterName:i]];
+     [_cpuCard addSubview:_cpuDetail];
+ 
+@@ -1964,6 +1966,7 @@ static NSBitmapImageRep *bitmap(NSSize size, CGFloat scale) {
+ 
+     BOOL reshape = [_cpuDetail setValue:details.loadValid ? ErhaiLoad(details.load) : @"--" ofRow:_cpuLoadRow];
+     reshape |= [_cpuDetail setValue:split ofRow:_cpuSplitRow];
++    reshape |= [_cpuDetail setValue:details.cpuTempValid ? ErhaiTemp(details.cpuTempC) : nil ofRow:_cpuTempRow];
+     BOOL haveFreq = _available & ErhaiAvailableClusterFreq;
+     for (unsigned i = 0; i < kErhaiMaxClusters; ++i) {
+         ErhaiClusterInfo c = details.clusters[i];
+diff --git a/src/SystemMetrics.m b/src/SystemMetrics.m
+index e82f339..0d9ccde 100644
+--- a/src/SystemMetrics.m
++++ b/src/SystemMetrics.m
+@@ -179,6 +179,8 @@ static BOOL readLimit(ErhaiSource *source, double *value, NSUInteger index) {
+     _refreshRate = [profile source:kErhaiSlotRefreshRate];
+     _brightness = [profile source:kErhaiSlotBrightness];
+     _battery = [[ErhaiService alloc] initWithClass:@"AppleSmartBattery"];
++    // UniXNU ports name their battery driver after the board (CaihongBattery on the OPD2404); same properties.
++    if (!_battery.service) _battery = [[ErhaiService alloc] initWithClass:@"CaihongBattery"];
+     _kernelRelease = readSysctlString("kern.osrelease");
+     struct timeval bt = {0};
+     size_t btSize = sizeof(bt);
+@@ -637,14 +639,47 @@ static BOOL readLimit(ErhaiSource *source, double *value, NSUInteger index) {
+         ErhaiRegInt(adapter[@kIOPMPSAdapterDetailsWattsKey], &adapterWatts);
+         NSString *desc = ErhaiRegString(adapter[@kIOPMPSAdapterDetailsDescriptionKey]);
+         if (desc) snprintf(out.adapterDescription, sizeof(out.adapterDescription), "%s", desc.UTF8String);
++        // No PowerTelemetryData on the UniXNU battery: the adapter details carry the measured input.
++        int64_t mv = 0, ma = 0;
++        if (!out.inputMv && ErhaiRegInt(adapter[@"AdapterVoltage"], &mv) && mv > 0) out.inputMv = (uint32_t)mv;
++        if (!out.inputMa && ErhaiRegInt(adapter[@"Current"], &ma) && ma > 0) out.inputMa = (uint32_t)ma;
++    }
++    // The OPD2404 charger state: fast-charge enable and the measured USB input, when the adapter lacks them.
++    BOOL chargerFast = NO;
++    NSDictionary *charger = ErhaiRegProperty(batt, @"CaihongCharger");
++    if ([charger isKindOfClass:[NSDictionary class]]) {
++        int64_t mv = 0, ma = 0, fast = 0;
++        if (out.online && !out.inputMv && ErhaiRegInt(charger[@"UsbVoltageMV"], &mv) && mv > 0)
++            out.inputMv = (uint32_t)mv;
++        if (out.online && !out.inputMa && ErhaiRegInt(charger[@"UsbCurrentMA"], &ma) && ma > 0)
++            out.inputMa = (uint32_t)ma;
++        chargerFast = ErhaiRegInt(charger[@"FastChargeEnabled"], &fast) && fast != 0;
+     }
+ 
+     out.batteryW = pbatt ? (double)pbatt / 1000.0 : (double)out.voltageMv * out.amperageMa / 1e6;
+-    if (out.online) out.inputW = pin > 0 ? (double)pin / 1000.0 : (double)MAX(adapterWatts, 0);
+-    out.loadW = load > 0 ? (double)load / 1000.0 : (!out.online && out.batteryW < 0 ? -out.batteryW : 0.0);
++    if (out.online) {
++        double measuredW = (double)out.inputMv * out.inputMa / 1e6;
++        out.inputW = pin > 0 ? (double)pin / 1000.0 : (measuredW > 0.0 ? measuredW : (double)MAX(adapterWatts, 0));
++    }
++    out.loadW = load > 0 ? (double)load / 1000.0
++                : (out.online && out.inputW > 0.0 ? MAX(0.0, out.inputW - out.batteryW)
++                : (!out.online && out.batteryW < 0 ? -out.batteryW : 0.0));
++    // No AvgTimeToFull/Empty from this gauge: estimate from remaining charge over the cell current,
++    // only while the current is large enough for the estimate to mean anything.
++    if (full && out.batteryInstalled && out.amperageMa > 50 && !out.timeToFullMin) {
++        int64_t remaining = 0, nominal = 0;
++        if (ErhaiRegInt(ErhaiRegProperty(batt, @"AppleRawCurrentCapacity"), &remaining) &&
++            ErhaiRegInt(ErhaiRegProperty(batt, @"NominalChargeCapacity"), &nominal) && nominal > remaining)
++            out.timeToFullMin = (unsigned)((nominal - remaining) * 60 / out.amperageMa);
++    }
++    if (full && out.batteryInstalled && out.amperageMa < -50 && !out.timeToEmptyMin) {
++        int64_t remaining = 0;
++        if (ErhaiRegInt(ErhaiRegProperty(batt, @"AppleRawCurrentCapacity"), &remaining) && remaining > 0)
++            out.timeToEmptyMin = (unsigned)(remaining * 60 / -out.amperageMa);
++    }
+     NSString *marker = _profile.fastChargeMarker;
+-    out.fastCharging = out.online && out.batteryInstalled &&
+-                       (out.inputW >= 18.0 || adapterWatts >= 18 ||
++    out.fastCharging = out.online && out.batteryInstalled && out.charging &&
++                       (out.inputW >= 18.0 || adapterWatts >= 18 || chargerFast ||
+                         (marker.length > 0 && strcasestr(out.adapterDescription, marker.UTF8String)));
+     return out;
+ }

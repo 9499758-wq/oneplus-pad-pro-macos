@@ -1,0 +1,68 @@
+// ErhaiStatus device profile for OnePlus Pad Pro (OPD2404, Snapdragon 8 Gen 3)
+// running xin1104/oneplus-pad-pro-macos v0.6.60 (UniXNU). Adapted 2026-12-28.
+// CPU cluster freq + temps exist only inside string sysctls, so root bridge
+// daemon com.panda.erhai-bridge (erhai-bridge-daemon.py) parses them and
+// publishes numeric IOResources properties cpu{i}-current/max/ceiling-mhz,
+// cpu/gpu-temp-deci-c, skin-mC every 1s; slots below read those.
+// Torch and boot-switch are sysctl writes (hw.opd2404_torch percent /
+// hw.opd2404_boot_next target), driven by the locally patched ErhaiStatus
+// (sysctl-level control + sysctl boot_switch). GPU current/peak MHz come
+// from AGXAccelerator CaihongGpuTiming (CurrentMHz / PeakMHz).
+{
+  schema: 1,
+  device: { symbol: "ipad.landscape" },
+  platform: {
+    github: "xin1104/oneplus-pad-pro-macos",
+    directory: "/Users/pad/Library/Application Support/ErhaiStatus/platform",
+    upgrade: { en: "docs/INSTALL.en.md", "zh-Hans": "docs/INSTALL.md", "zh-Hant": "docs/INSTALL.md" },
+  },
+  hardware: {
+    cluster_names: { en: ["1 Prime", "3 Perf", "2 Perf", "2 Eff"], "zh-Hans": ["1 超大", "3 大核", "2 大核", "2 能效"], "zh-Hant": ["1 超大", "3 大核", "2 大核", "2 能效"] },
+    cluster_freq: { iokit: "IOResources", key: "cpu{i}-current-mhz" },
+    cluster_max_freq: { iokit: "IOResources", key: "cpu{i}-max-mhz" },
+    cluster_limit_freq: { iokit: "IOResources", key: "cpu{i}-ceiling-mhz" },
+    cpu_temp: { iokit: "IOResources", key: "cpu-temp-deci-c", scale: 0.1 },
+    gpu_temp: { iokit: "IOResources", key: "gpu-temp-deci-c", scale: 0.1 },
+    skin_temp: { iokit: "IOResources", key: "skin-mC", scale: 0.001 },
+    gpu_name: "Adreno 750",
+    gpu_max_freq: { iokit: "AGXAccelerator", key: "CaihongGpuTiming/PeakMHz" },
+    gpu_limit_freq: { iokit: "AGXAccelerator", key: "CaihongGpuTiming/CurrentMHz" },
+    fast_charge: "VOOC",
+    refresh_rate: { sysctl: "hw.opd2404_panel_hz" },
+    brightness: { iokit: "AppleARMBacklight", key: "IODisplayParameters/brightness" },
+    network_classes: { ShengEthernet: "wifi", ShengWifiInterface: "wifi" },
+  },
+  controls: [
+    {
+      id: "auto-rotate",
+      kind: "preference-toggle",
+      label: { en: "Auto-Rotate", "zh-Hans": "自动旋转", "zh-Hant": "自動旋轉" },
+      symbol: "rotate.right",
+      domain: "org.opd2404.rotated",
+      key: "Locked",
+      invert: true,
+      notify: "org.opd2404.rotated.prefs",
+    },
+    {
+      id: "torch",
+      kind: "sysctl-level",
+      label: { en: "Flashlight", "zh-Hans": "手电筒", "zh-Hant": "手電筒" },
+      symbol: "flashlight.on.fill",
+      sysctl: "hw.opd2404_torch",
+      levels: [25, 50, 75, 100],
+    },
+  ],
+  boot_switch: {
+    sysctl: "hw.opd2404_boot_next",
+    cancel_value: "none",
+    targets: [
+      { id: "android", label: "Android", symbol: "power.circle" },
+      { id: "fastboot", label: "Fastboot", symbol: "wrench.and.screwdriver" },
+      { id: "menu", label: { en: "Boot Menu", "zh-Hans": "启动菜单", "zh-Hant": "啟動選單" }, symbol: "arrow.clockwise.circle" },
+      { id: "macos", label: "macOS", button: false },
+    ],
+  },
+  default_prefs: {
+    ExpandAllDetails: true,
+  },
+}
